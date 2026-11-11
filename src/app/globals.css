@@ -151,7 +151,6 @@ tbody th { font-weight: 650; }
 
 /* Assessment workspace */
 button:disabled { cursor: default; opacity: .6; }
-.workspace-demo-link { margin: 0; }
 .assessment-notice { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 17px; margin-bottom: 18px; background: #edf3ff; color: #304b7c; border: 1px solid #d6e3ff; border-radius: 10px; font-size: 13px; }
 .organization-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .organization-links [aria-current] { background: #e5eeff; border-color: #8bacf0; }

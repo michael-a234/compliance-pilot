@@ -34,7 +34,6 @@ export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
         <button className="button primary" type="submit">Sign in</button>
       </form> : <p>Connect a Supabase project to enable account sign-in.</p>}
       {!claims && <div className="auth-links"><Link href="/reset-password">Forgot password?</Link><Link href="/sign-up">Create an account</Link></div>}
-      <Link className="card-link" href="/demo">View demo workspace</Link>
     </Card>
   </main>;
 }

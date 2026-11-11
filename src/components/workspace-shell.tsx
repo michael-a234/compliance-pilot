@@ -17,10 +17,9 @@ export function WorkspaceShell({ children, organizationName = "Northstar Labs", 
       <header className="topbar">
         <span className="topbar-title">Workspace <span>/</span> {organizationName}</span>
         <div className="flex items-center gap-3">
-          {customer ? <>
+          {customer ?
             <Badge><ShieldCheck size={13} /> Organization workspace</Badge>
-            <Link className="card-link workspace-demo-link" href="/demo">View demo</Link>
-          </> : <Badge className="demo-badge"><FlaskConical size={13} /> Demo workspace</Badge>}
+          : <Badge className="demo-badge"><FlaskConical size={13} /> Demo workspace</Badge>}
           <Link className="button button-small" href="/sign-in">{customer ? "Account" : "Sign in"}</Link>
         </div>
       </header>
