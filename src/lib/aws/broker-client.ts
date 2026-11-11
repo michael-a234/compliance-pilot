@@ -16,7 +16,7 @@ async function callBroker(config: AwsConfig, organization: string, roleArn?: str
   const nonce = randomUUID();
   try {
     const response = await fetch(url, {
-      method: "POST", body, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(21000),
+      method: "POST", body, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(21000),
       headers: {
         "content-type": "application/json",
         "x-avero-timestamp": timestamp,
@@ -24,6 +24,9 @@ async function callBroker(config: AwsConfig, organization: string, roleArn?: str
         "x-avero-signature": brokerSignature(key, timestamp, nonce, body),
       },
     });
+    if (response.status >= 300 && response.status < 400) {
+      throw new AwsVerificationError("The AWS verification service returned an unexpected redirect.");
+    }
     if (response.status === 403) throw new AwsVerificationError("AWS verification is unavailable for this organization or role.");
     const result = await response.json();
     if (response.status === 422 && typeof result?.message === "string" && result.message.length <= 240) {

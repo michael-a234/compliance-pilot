@@ -154,7 +154,7 @@ test("production Worker signs requests and accepts only the expected verified id
     redirect: string; method: string; headers: Record<string, string>; body: string;
   }) => {
     assert.equal(url, process.env.AVERO_AWS_BROKER_URL);
-    assert.equal(init.redirect, "error");
+    assert.equal(init.redirect, "manual");
     const result = await broker({ rawPath: "/", requestContext: { http: { method: init.method } },
       headers: init.headers, body: init.body });
     return new Response(result.body, { status: result.statusCode });
@@ -168,4 +168,8 @@ test("production Worker signs requests and accepts only the expected verified id
   t.mock.restoreAll();
   t.mock.method(globalThis, "fetch", async () => Response.json({ status: "verified", accountId: "000000000000", roleArn }));
   await assert.rejects(verifyOrganizationAwsConnection(config, organization, roleArn, externalId), /did not confirm/);
+  t.mock.restoreAll();
+  const redirected = t.mock.method(globalThis, "fetch", async () => Response.redirect("https://example.test/"));
+  await assert.rejects(verifyRuntimeForOrganization(config, organization), /unexpected redirect/);
+  assert.equal(redirected.mock.callCount(), 1);
 });
