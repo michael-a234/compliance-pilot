@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { AssumeRoleCommand, GetCallerIdentityCommand } from "@aws-sdk/client-sts";
-import { organizationExternalId, parseRoleArn, verifyAwsConnection, verifyAveroPrincipal } from "../src/lib/aws/sts.ts";
+import { assumeS3EvidenceSession, organizationExternalId, parseRoleArn, verifyAwsConnection, verifyAveroPrincipal } from "../src/lib/aws/sts.ts";
 
 const principal = parseRoleArn("arn:aws:iam::111111111111:role/runtime/AveroRuntime");
 const role = "arn:aws:iam::222222222222:role/security/AveroEvidence";
@@ -100,4 +100,16 @@ test("times out a stalled credential or STS call", async () => {
   const factory = () => ({ send: () => new Promise(() => {}), destroy() { destroyed = true; } });
   await assert.rejects(verifyAwsConnection(config, role, externalId, factory, 10), /timed out/);
   assert.ok(destroyed);
+});
+test("S3 session checks assumed identity and limits its permissions to protection reads", async () => {
+  const mock = mockAws();
+  const session = await assumeS3EvidenceSession(config, role, externalId, mock.factory);
+  assert.equal(session.accountId, "222222222222");
+  const assumptions = mock.calls.filter((call) => call instanceof AssumeRoleCommand);
+  const policy = JSON.parse(assumptions[0].input.Policy);
+  assert.deepEqual(policy.Statement.flatMap(({ Action }) => Action).sort(),
+    ["s3:GetAccountPublicAccessBlock", "s3:GetBucketPublicAccessBlock", "s3:ListAllMyBuckets"]);
+  assert.ok(assumptions.slice(1).every(({ input }) => JSON.parse(input.Policy).Statement[0].Effect === "Deny"));
+  await assert.rejects(assumeS3EvidenceSession(config, role, externalId, mockAws({ wrongAccount: true }).factory), /does not match/);
+  await assert.rejects(assumeS3EvidenceSession(config, role, externalId, mockAws({ assumeError: awsError("AccessDenied") }).factory), /AWS denied access/);
 });

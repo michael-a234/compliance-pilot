@@ -1,3 +1,5 @@
+import type { evaluateS3Evidence } from "../aws/s3-evidence";
+
 export type Control = { id: string; code: string; criterion: string; title: string; description: string };
 
 export const starterCodes = ["SEC-01", "SEC-02", "SEC-03", "SEC-04", "SEC-05", "SEC-06", "SEC-07", "SEC-08"];
@@ -33,7 +35,8 @@ export const awsChecks = [
 export type AutomatedScan = {
   assessment_id: string;
   completed_at: string;
-  results: Partial<Record<(typeof awsChecks)[number]["id"], CheckResult>>;
+  results: Partial<Record<(typeof awsChecks)[number]["id"], CheckResult>>
+    & { s3_public_access?: CheckResult & Partial<Pick<ReturnType<typeof evaluateS3Evidence>, "evidence" | "evaluation">> };
 };
 
 export function scanChecks(scan: AutomatedScan | null) {

@@ -9,7 +9,7 @@ export function parseRoleArn(value: string) {
 }
 
 export type AwsConfig = { principal: NonNullable<ReturnType<typeof parseRoleArn>>; region: string; externalIdSecret: string };
-type AwsRuntime = Pick<AwsConfig, "principal" | "region">;
+export type AwsRuntime = Pick<AwsConfig, "principal" | "region">;
 type Client = Pick<STSClient, "send" | "destroy">;
 type ClientFactory = (config: STSClientConfig) => Client;
 
@@ -86,8 +86,9 @@ export async function verifyAveroPrincipal(config: AwsRuntime, factory = createC
   }
 }
 
-export async function verifyAwsConnection(
-  config: AwsRuntime, roleArn: string, externalId: string, factory = createClient, timeoutMs = 15000,
+async function withVerifiedCustomerSession<T>(
+  config: AwsRuntime, roleArn: string, externalId: string, policy: string,
+  useSession: (session: VerifiedCustomerSession) => T, factory: ClientFactory, timeoutMs: number,
 ) {
   const role = parseRoleArn(roleArn);
   if (!role) throw new AwsVerificationError("Enter a valid IAM role ARN for a commercial AWS account.");
@@ -101,14 +102,14 @@ export async function verifyAwsConnection(
     return await withDeadline(async (signal) => {
       await checkSource(source, config, signal);
       const roleSessionName = `avero-verify-${randomUUID()}`;
-      const assume = (id?: string) => {
+      const assume = (id: string | undefined, sessionPolicy: string) => {
         signal.throwIfAborted();
         return source.send(new AssumeRoleCommand({
           RoleArn: role.arn, RoleSessionName: roleSessionName,
-          DurationSeconds: 900, ExternalId: id, Policy: identityOnlyPolicy,
+          DurationSeconds: 900, ExternalId: id, Policy: sessionPolicy,
         }), { abortSignal: signal });
       };
-      const result = await assume(externalId);
+      const result = await assume(externalId, policy);
       const credentials = result.Credentials;
       if (!credentials?.AccessKeyId || !credentials.SecretAccessKey || !credentials.SessionToken
         || !credentials.Expiration || credentials.Expiration <= new Date()) {
@@ -117,7 +118,7 @@ export async function verifyAwsConnection(
       // A role that accepts missing or incorrect IDs is unsafe for a shared principal.
       for (const id of [undefined, randomUUID()]) {
         try {
-          await assume(id);
+          await assume(id, identityOnlyPolicy);
         } catch (error) {
           if (accessDenied(error)) continue;
           throw error;
@@ -125,21 +126,48 @@ export async function verifyAwsConnection(
         throw new AwsVerificationError("The role trust policy must reject requests with a missing or incorrect external ID.");
       }
       signal.throwIfAborted();
+      const sessionCredentials = { accessKeyId: credentials.AccessKeyId, secretAccessKey: credentials.SecretAccessKey, sessionToken: credentials.SessionToken };
       assumed = factory({
         region: config.region, maxAttempts: 1,
-        credentials: {
-          accessKeyId: credentials.AccessKeyId, secretAccessKey: credentials.SecretAccessKey, sessionToken: credentials.SessionToken,
-        },
+        credentials: sessionCredentials,
       });
       const identity = await assumed.send(new GetCallerIdentityCommand({}), { abortSignal: signal });
       const expectedArn = `arn:aws:sts::${role.account}:assumed-role/${role.name}/${roleSessionName}`;
       if (identity.Account !== role.account || identity.Arn !== expectedArn || identity.Arn !== result.AssumedRoleUser?.Arn) {
         throw new AwsVerificationError("AWS returned an identity that does not match the supplied role and account.");
       }
-      return { accountId: role.account, roleArn: role.arn };
+      return useSession({ accountId: role.account, roleArn: role.arn, credentials: sessionCredentials });
     }, timeoutMs);
   } finally {
     assumed?.destroy();
     source.destroy();
   }
+}
+
+type VerifiedCustomerSession = {
+  accountId: string;
+  roleArn: string;
+  credentials: { accessKeyId: string; secretAccessKey: string; sessionToken: string };
+};
+
+export async function verifyAwsConnection(
+  config: AwsRuntime, roleArn: string, externalId: string, factory = createClient, timeoutMs = 15000,
+) {
+  return withVerifiedCustomerSession(config, roleArn, externalId, identityOnlyPolicy,
+    ({ accountId, roleArn }) => ({ accountId, roleArn }), factory, timeoutMs);
+}
+
+// Lambda only. The caller must keep the temporary session inside the broker.
+export async function assumeS3EvidenceSession(config: AwsRuntime, roleArn: string, externalId: string, factory = createClient) {
+  const role = parseRoleArn(roleArn);
+  if (!role) throw new AwsVerificationError("The customer role ARN is invalid.");
+  const policy = JSON.stringify({
+    Version: "2012-10-17",
+    Statement: [
+      { Effect: "Allow", Action: ["s3:ListAllMyBuckets", "s3:GetAccountPublicAccessBlock"], Resource: "*" },
+      { Effect: "Allow", Action: "s3:GetBucketPublicAccessBlock", Resource: "arn:aws:s3:::*",
+        Condition: { StringEquals: { "s3:ResourceAccount": role.account } } },
+    ],
+  });
+  return withVerifiedCustomerSession(config, roleArn, externalId, policy, (session) => session, factory, 5000);
 }

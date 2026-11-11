@@ -4,6 +4,8 @@ import {
   brokerSigningKeyPattern, customerAccountId, maxBrokerBodyBytes, noncePattern, runtimeRoleArn, validBrokerSignature,
 } from "../src/lib/aws/broker-protocol";
 import { AwsVerificationError, parseRoleArn, verifyAveroPrincipal, verifyAwsConnection } from "../src/lib/aws/sts";
+import { maxS3EvidenceBytes, s3Operation } from "../src/lib/aws/s3-evidence";
+import { scanS3PublicAccess } from "./s3-collector";
 
 type Event = {
   requestContext?: { http?: { method?: string } };
@@ -19,6 +21,7 @@ type Dependencies = {
   claimNonce: (nonce: string, expiresAt: number) => Promise<boolean>;
   verifyIdentity: typeof verifyAveroPrincipal;
   verifyConnection: typeof verifyAwsConnection;
+  collectS3: typeof scanS3PublicAccess;
   now?: () => number;
 };
 
@@ -57,15 +60,18 @@ export function createBroker(config: Config, deps: Dependencies) {
     } catch {
       return reply(400, { status: "rejected" });
     }
-    if (!request || typeof request !== "object" || !["identity", "connection"].includes(request.operation)) {
+    if (!request || typeof request !== "object" || !["identity", "connection", s3Operation].includes(request.operation)) {
       return reply(400, { status: "rejected" });
     }
     if (request.organization !== config.organization
-      || (request.operation === "connection" && request.roleArn !== config.roleArn)) {
+      || (request.operation !== "identity" && request.roleArn !== config.roleArn)) {
       return reply(403, { status: "rejected" });
     }
+    const s3 = request.operation === s3Operation;
     if (request.operation === "identity" ? Object.keys(request).length !== 2
-      : Object.keys(request).length !== 4 || typeof request.externalId !== "string" || !/^[a-f0-9]{64}$/.test(request.externalId)) {
+      : Object.keys(request).length !== (s3 ? 5 : 4) || typeof request.externalId !== "string"
+        || !/^[a-f0-9]{64}$/.test(request.externalId)
+        || (s3 && (typeof request.scanId !== "string" || !isUuid(request.scanId)))) {
       return reply(400, { status: "rejected" });
     }
 
@@ -78,6 +84,11 @@ export function createBroker(config: Config, deps: Dependencies) {
       if (request.operation === "identity") {
         await deps.verifyIdentity(runtime);
         return reply(200, { status: "verified", accountId: principal.account, roleArn: principal.arn });
+      }
+      if (s3) {
+        const evidence = await deps.collectS3(runtime, config.roleArn, request.externalId, config.organization, request.scanId);
+        const response = reply(200, evidence);
+        return Buffer.byteLength(response.body) <= maxS3EvidenceBytes ? response : reply(503, { status: "unavailable" });
       }
       const verified = await deps.verifyConnection(runtime, config.roleArn, request.externalId);
       return reply(200, { status: "verified", accountId: verified.accountId, roleArn: verified.roleArn });
@@ -114,6 +125,7 @@ export async function handler(event: Event, context?: { awsRequestId?: string })
       }, {
         verifyIdentity: verifyAveroPrincipal,
         verifyConnection: verifyAwsConnection,
+        collectS3: scanS3PublicAccess,
         async claimNonce(nonce, expiresAt) {
           try {
             await db.send(new PutItemCommand({

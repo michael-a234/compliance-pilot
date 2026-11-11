@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { GetCallerIdentityCommand } from "@aws-sdk/client-sts";
+import { collectS3Evidence } from "../aws/s3-collector";
+import { evaluateS3Evidence, isExpectedS3Evidence, protectionFlags, s3Operation } from "../src/lib/aws/s3-evidence";
 import { createBroker, handler } from "../aws/broker";
 import { verifyOrganizationAwsConnection, verifyRuntimeForOrganization } from "../src/lib/aws/broker-client";
 import { brokerSignature, runtimeRoleArn } from "../src/lib/aws/broker-protocol";
@@ -15,6 +17,11 @@ const identity = { operation: "identity", organization };
 const config = { principal: parseRoleArn(runtimeRoleArn)!, region: "us-east-1", externalIdSecret: "fixture-only-external-id-secret-value" };
 const externalId = organizationExternalId(config, organization);
 const connection = { operation: "connection", organization, roleArn, externalId };
+const scanId = "00000000-0000-4000-8000-000000000003";
+const scanRequest = { ...connection, operation: s3Operation, scanId };
+const scope = { organizationId: organization, scanId, awsAccountId: "561616790183", roleArn };
+const enabled = { BlockPublicAcls: true, IgnorePublicAcls: true, BlockPublicPolicy: true, RestrictPublicBuckets: true };
+const awsError = (name: string) => Object.assign(new Error("private upstream detail"), { name });
 
 function fixture() {
   const used = new Set<string>();
@@ -29,6 +36,12 @@ function fixture() {
     async verifyIdentity(runtime) {
       assert.equal(runtime.principal.arn, runtimeRoleArn);
       calls.push("identity");
+    },
+    async collectS3(_runtime, role, id, org, scan) {
+      assert.deepEqual([role, id, org, scan], [roleArn, externalId, organization, scanId]);
+      calls.push("s3");
+      return collectS3Evidence(scope, { list: async () => ({}), account: async () => enabled,
+        bucket: async () => { throw new Error("empty inventory"); } }, new AbortController().signal);
     },
     async verifyConnection(runtime, role, id) {
       assert.equal(runtime.principal.arn, runtimeRoleArn);
@@ -113,7 +126,7 @@ test("rejects valid signatures for a different organization, role or operation",
 test("fails closed when the durable nonce store is unavailable", async () => {
   const never = async () => { throw new Error("must not call STS"); };
   const broker = createBroker({ signingKey, organization, roleArn, region: "us-east-1" }, {
-    claimNonce: never, verifyIdentity: never, verifyConnection: never,
+    claimNonce: never, verifyIdentity: never, verifyConnection: never, collectS3: never,
   });
   const response = await broker(request(identity));
   assert.equal(response.statusCode, 503);
@@ -133,6 +146,7 @@ test("verifies the Avero runtime before the Northstar role is assumable", async 
       destroy() {},
     })),
     verifyConnection: async () => { throw new Error("Customer role is unavailable"); },
+    collectS3: async () => { throw new Error("Unexpected collection"); },
   });
   const response = await broker(request(identity));
   assert.equal(response.statusCode, 200);
@@ -172,4 +186,96 @@ test("production Worker signs requests and accepts only the expected verified id
   const redirected = t.mock.method(globalThis, "fetch", async () => Response.redirect("https://example.test/"));
   await assert.rejects(verifyRuntimeForOrganization(config, organization), /unexpected redirect/);
   assert.equal(redirected.mock.callCount(), 1);
+});
+
+test("authorizes and validates the signed S3 operation before collection", async () => {
+  const { broker, calls } = fixture();
+  const signed = request(scanRequest);
+  assert.equal((await broker({ ...signed, body: signed.body + " " })).statusCode, 401);
+  assert.equal((await broker(request(scanRequest, -31))).statusCode, 401);
+  assert.equal((await broker(request({ ...scanRequest, organization: foreignOrganization }))).statusCode, 403);
+  assert.equal((await broker(request({ ...scanRequest, roleArn: roleArn + "Other" }))).statusCode, 403);
+  assert.equal((await broker(request({ ...scanRequest, scanId: "bad" }))).statusCode, 400);
+  const result = await broker(signed);
+  assert.equal(result.statusCode, 200);
+  assert.equal((await broker(signed)).statusCode, 409);
+  assert.deepEqual(calls, ["s3"]);
+  const evidence = JSON.parse(result.body);
+  const expected = { scanId, organizationId: organization, roleArn, accountId: scope.awsAccountId };
+  assert.ok(isExpectedS3Evidence(evidence, expected));
+  assert.equal(isExpectedS3Evidence({ ...evidence, awsAccountId: "000000000000" }, expected), false);
+  assert.equal(isExpectedS3Evidence({ ...evidence, organizationId: foreignOrganization }, expected), false);
+  assert.equal(isExpectedS3Evidence({ ...evidence, credentials: "forbidden" }, expected), false);
+  assert.equal(evaluateS3Evidence(evidence).status, "passed");
+  assert.equal(evidence.buckets.length, 0);
+});
+
+test("paginates, uses the listed regions and preserves missing and denied observations", async () => {
+  const tokens: (string | undefined)[] = [];
+  const regions: string[] = [];
+  const evidence = await collectS3Evidence(scope, {
+    async list(token) {
+      tokens.push(token);
+      return token ? { Buckets: [{ Name: "fixture-two", BucketRegion: "us-east-2" }] }
+        : { ContinuationToken: "next", Buckets: [{ Name: "fixture-one", BucketRegion: "us-west-2" }] };
+    },
+    async account() { throw awsError("NoSuchPublicAccessBlockConfiguration"); },
+    async bucket(name, region) {
+      regions.push(region);
+      throw awsError(name === "fixture-one" ? "NoSuchPublicAccessBlockConfiguration" : "AccessDenied");
+    },
+  }, new AbortController().signal);
+  assert.deepEqual(tokens, [undefined, "next"]);
+  assert.deepEqual(regions.sort(), ["us-east-2", "us-west-2"]);
+  const result = evaluateS3Evidence(evidence);
+  assert.equal(result.status, "failed");
+  assert.equal(result.evaluation.account, "gap");
+  assert.deepEqual(result.evaluation.buckets.map(({ result }) => result), ["gap", "unknown"]);
+  assert.equal(result.evaluation.incomplete, true);
+  assert.doesNotMatch(JSON.stringify(result), /private upstream detail|ContinuationToken/);
+});
+
+test("each of the four flags is independently evaluated at each scope", async () => {
+  for (const flag of protectionFlags) {
+    for (const accountGap of [true, false]) {
+      const evidence = await collectS3Evidence(scope, {
+        list: async () => ({ Buckets: [{ Name: "fixture-one", BucketRegion: "us-east-2" }] }),
+        account: async () => ({ ...enabled, [flag]: !accountGap }),
+        bucket: async () => ({ ...enabled, [flag]: accountGap }),
+      }, new AbortController().signal);
+      const result = evaluateS3Evidence(evidence);
+      assert.equal(result.status, "failed");
+      assert.equal(result.evaluation.account, accountGap ? "gap" : "protected");
+      assert.equal(result.evaluation.buckets[0].result, accountGap ? "protected" : "gap");
+    }
+  }
+});
+
+test("partial inventory, exhausted throttling, timeouts, and unknown flags never pass", async () => {
+  let calls = 0;
+  const deadline = new AbortController();
+  const evidence = await collectS3Evidence(scope, {
+    async list(token) {
+      calls++;
+      if (token) throw awsError("SlowDown");
+      return { ContinuationToken: "next", Buckets: [{ Name: "fixture-one", BucketRegion: "us-east-2" }] };
+    },
+    account: async () => enabled,
+    bucket: async () => enabled,
+  }, deadline.signal);
+  assert.equal(calls, 3);
+  assert.equal(evidence.inventory.state, "partial");
+  assert.equal(evidence.inventory.reason, "throttled");
+  assert.equal(evaluateS3Evidence(evidence).status, "unable_to_verify");
+  const repeat = await collectS3Evidence(scope, {
+    list: async () => ({ ContinuationToken: "same" }),
+    account: async () => ({}), bucket: async () => enabled,
+  }, deadline.signal);
+  assert.equal(repeat.inventory.reason, "pagination_error");
+  assert.equal(evaluateS3Evidence(repeat).status, "unable_to_verify");
+  deadline.abort(new DOMException("private timeout", "TimeoutError"));
+  const expired = await collectS3Evidence(scope, { list: async () => ({}), account: async () => enabled,
+    bucket: async () => enabled }, deadline.signal);
+  assert.equal(expired.inventory.reason, "timeout");
+  assert.equal(evaluateS3Evidence(expired).status, "unable_to_verify");
 });
