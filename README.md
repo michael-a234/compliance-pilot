@@ -58,4 +58,4 @@ See the [authentication and onboarding guide](docs/authentication-onboarding.md)
 
 1. Develop locally with `npm ci` and `npm run dev`. Keep local settings in `.env.local`.
 2. Before pushing to the private GitHub repository, run `npm run build`, `npm run typecheck`, and `npm run lint`. Commit application code, migrations, and documentation.
-3. When ready to deploy, connect the GitHub repository to Cloudflare Workers and configure the app's build and runtime settings there. Enter production secrets in the deployment environment.
+3. Use the existing GitHub connection on the compliance-pilot Worker. Set the build command to npm run build:workers and the deploy command to npm run deploy:workers. See the [Cloudflare deployment guide](docs/cloudflare-deployment.md) for runtime settings and local verification.

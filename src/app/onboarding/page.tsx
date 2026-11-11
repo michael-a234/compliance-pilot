@@ -4,6 +4,8 @@ import { createSupabaseClient } from "@/lib/supabase/server";
 import { workspaceSession } from "@/lib/workspace";
 import { signOut } from "@/app/sign-in/actions";
 
+export const dynamic = "force-dynamic";
+
 async function createCompany(form: FormData) {
   "use server";
   const client = await createSupabaseClient();

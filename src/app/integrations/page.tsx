@@ -8,6 +8,8 @@ import { AwsConnectionForm } from "@/components/aws/connection-form";
 import { awsAdminAccess, awsConnectionStore, IntegrationError, readAwsConnection, type AwsConnection } from "@/lib/aws/connections";
 import { AwsVerificationError, getAwsConfig, organizationExternalId, verifyAveroPrincipal } from "@/lib/aws/sts";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: "Integrations" };
 
 function TrustInstructions({ setup }: { setup?: { principal: string; externalId: string } }) {
