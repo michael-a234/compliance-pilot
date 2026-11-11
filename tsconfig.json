@@ -32,6 +32,8 @@
     "next-env.d.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
+    "aws/**/*.ts",
+    "scripts/test-aws-broker.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],

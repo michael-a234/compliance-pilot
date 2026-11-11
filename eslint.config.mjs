@@ -5,5 +5,5 @@ import typescript from "eslint-config-next/typescript";
 export default defineConfig([
   ...coreWebVitals,
   ...typescript,
-  globalIgnores([".next/**", ".open-next/**", ".wrangler/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", ".open-next/**", ".wrangler/**", "dist/**", "next-env.d.ts"]),
 ]);

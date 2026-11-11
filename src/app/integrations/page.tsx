@@ -6,7 +6,8 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AwsConnectionForm } from "@/components/aws/connection-form";
 import { awsAdminAccess, awsConnectionStore, IntegrationError, readAwsConnection, type AwsConnection } from "@/lib/aws/connections";
-import { AwsVerificationError, getAwsConfig, organizationExternalId, verifyAveroPrincipal } from "@/lib/aws/sts";
+import { AwsVerificationError, getAwsConfig, organizationExternalId } from "@/lib/aws/sts";
+import { verifyRuntimeForOrganization } from "@/lib/aws/broker-client";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,7 @@ export default async function IntegrationsPage({ searchParams }: PageProps<"/int
       if (!store) throw new IntegrationError("Avero must configure secure connection storage before AWS setup is available.");
       connection = await readAwsConnection(store, access.userId, organization.id);
       if (!config) throw new IntegrationError("Avero must configure and verify its AWS runtime role before AWS setup is available.");
-      await verifyAveroPrincipal(config);
+      await verifyRuntimeForOrganization(config, organization.id);
       instructions = { principal: config.principal.arn, externalId: organizationExternalId(config, organization.id) };
     } catch (error) {
       setupMessage = error instanceof IntegrationError || error instanceof AwsVerificationError

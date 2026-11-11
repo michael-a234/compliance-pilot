@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { isUuid } from "@/lib/assessments/types";
-import { AwsVerificationError, getAwsConfig, organizationExternalId, verifyAwsConnection } from "@/lib/aws/sts";
+import { AwsVerificationError, getAwsConfig, organizationExternalId } from "@/lib/aws/sts";
+import { verifyOrganizationAwsConnection } from "@/lib/aws/broker-client";
 import { IntegrationError, awsConnectionStore, readAwsConnection, requireAwsAdmin } from "@/lib/aws/connections";
 
 export type ConnectionFeedback = { status: "idle" | "success" | "failed"; message: string };
@@ -47,9 +48,9 @@ export async function manageAwsConnection(_previous: ConnectionFeedback, form: F
     const roleArn = operation === "recheck" ? existing?.role_arn : form.get("roleArn");
     if (typeof roleArn !== "string" || !roleArn.trim()) throw new IntegrationError("Enter an IAM role ARN to check.");
 
-    let verified: Awaited<ReturnType<typeof verifyAwsConnection>>;
+    let verified: Awaited<ReturnType<typeof verifyOrganizationAwsConnection>>;
     try {
-      verified = await verifyAwsConnection(config, roleArn, organizationExternalId(config, organization));
+      verified = await verifyOrganizationAwsConnection(config, organization, roleArn, organizationExternalId(config, organization));
     } catch (error) {
       if (operation === "recheck") await persist("failed");
       throw error;

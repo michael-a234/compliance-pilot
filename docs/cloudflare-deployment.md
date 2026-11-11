@@ -32,11 +32,13 @@ Keep these in the existing Worker's **Variables and Secrets** settings. The buil
 | `SUPABASE_SECRET_KEY` | Server secret for connection metadata, when needed |
 | `AVERO_AWS_PRINCIPAL_ARN` | Avero runtime IAM role ARN after AWS authentication is ready |
 | `AVERO_AWS_EXTERNAL_ID_SECRET` | Stable server secret, added when AWS authentication is ready |
+| `AVERO_AWS_BROKER_URL` | HTTPS Lambda Function URL, including the trailing slash |
+| `AVERO_AWS_BROKER_SIGNING_SECRET` | Secret shared with the Lambda verifier |
 | `AWS_REGION` | Optional STS region, defaulting to `us-east-1` |
 
 Set the Supabase Site URL and email callback allowlist for the production origin before testing email flows. Company onboarding also requires the existing onboarding migration. [Authentication and onboarding](authentication-onboarding.md)
 
-The AWS SDK uses the server's credential provider chain. Local AWS CLI profiles are unavailable to a deployed Worker. Keep AWS setup disabled until a trusted credential provider or an AWS-hosted broker can supply short-lived credentials and the STS flow has been tested. The account role and external ID alone do not provide runtime AWS credentials. [AWS SDK credential configuration](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/setting-credentials-node.html)
+Production AWS verification uses a signed HTTPS request to the Lambda verifier. Lambda uses temporary execution role credentials for STS. Provision and test the Lambda endpoint before enabling AWS setup. [AWS integration setup](aws-integration.md)
 
 ## Local verification
 

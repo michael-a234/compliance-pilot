@@ -9,6 +9,7 @@ export function parseRoleArn(value: string) {
 }
 
 export type AwsConfig = { principal: NonNullable<ReturnType<typeof parseRoleArn>>; region: string; externalIdSecret: string };
+type AwsRuntime = Pick<AwsConfig, "principal" | "region">;
 type Client = Pick<STSClient, "send" | "destroy">;
 type ClientFactory = (config: STSClientConfig) => Client;
 
@@ -68,7 +69,7 @@ async function withDeadline<T>(operation: (signal: AbortSignal) => Promise<T>, t
   }
 }
 
-async function checkSource(client: Client, config: AwsConfig, signal: AbortSignal) {
+async function checkSource(client: Client, config: AwsRuntime, signal: AbortSignal) {
   const identity = await client.send(new GetCallerIdentityCommand({}), { abortSignal: signal });
   const prefix = `arn:aws:sts::${config.principal.account}:assumed-role/${config.principal.name}/`;
   if (identity.Account !== config.principal.account || !identity.Arn?.startsWith(prefix)) {
@@ -76,7 +77,7 @@ async function checkSource(client: Client, config: AwsConfig, signal: AbortSigna
   }
 }
 
-export async function verifyAveroPrincipal(config: AwsConfig, factory = createClient) {
+export async function verifyAveroPrincipal(config: AwsRuntime, factory = createClient) {
   const client = factory({ region: config.region, maxAttempts: 1 });
   try {
     await withDeadline((signal) => checkSource(client, config, signal), 6000);
@@ -86,7 +87,7 @@ export async function verifyAveroPrincipal(config: AwsConfig, factory = createCl
 }
 
 export async function verifyAwsConnection(
-  config: AwsConfig, roleArn: string, externalId: string, factory = createClient, timeoutMs = 15000,
+  config: AwsRuntime, roleArn: string, externalId: string, factory = createClient, timeoutMs = 15000,
 ) {
   const role = parseRoleArn(roleArn);
   if (!role) throw new AwsVerificationError("Enter a valid IAM role ARN for a commercial AWS account.");
