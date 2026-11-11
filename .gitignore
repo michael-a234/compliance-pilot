@@ -1,0 +1,40 @@
+# Local environment variables and credentials
+.env*
+!/.env.example
+.envrc
+.dev.vars
+.dev.vars.*
+.aws/
+credentials
+credentials.json
+aws-credentials*
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.supabase/
+/supabase/.temp/
+/supabase/.branches/
+
+# Dependencies, build output, and generated types
+/node_modules/
+/.next/
+/.open-next/
+/.wrangler/
+/out/
+/dist/
+/build/
+/coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local caches and temporary files
+/.cache/
+/tmp/
+/temp/
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
