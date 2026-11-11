@@ -5,6 +5,9 @@
   "compatibility_date": "2026-11-11",
   "compatibility_flags": ["nodejs_compat"],
   "keep_vars": true,
+  "vars": {
+    "AVERO_AWS_S3_SCAN_ENABLED": "true"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
