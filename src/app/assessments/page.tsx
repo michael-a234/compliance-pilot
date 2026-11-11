@@ -1,90 +1,81 @@
 import { redirect } from "next/navigation";
-import { requireWorkspace } from "@/lib/workspace";
 import Link from "next/link";
+import { requireWorkspace } from "@/lib/workspace";
 import { WorkspaceShell } from "@/components/workspace-shell";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
-import { ControlForm, CreateAssessmentForm } from "@/components/assessments/forms";
-import { loadAssessmentWorkspace } from "@/lib/assessments/server";
-import { assessmentUrl } from "@/lib/assessments/types";
+import { loadAssessmentAwsStatus, loadLatestScan, loadSecurityControls } from "@/lib/assessments/server";
+import { scanChecks, verificationLabels } from "@/lib/assessments/types";
 
 export const metadata = { title: "Assessments" };
 
-function EmptyWorkspace({ title, children }: { title: string; children: React.ReactNode }) {
-  return <WorkspaceShell customer organizationName="Assessment workspace">
-    <div className="page-intro"><div><h1>Assessments</h1><p>Preliminary SOC 2 Security readiness assessments.</p></div></div>
-    <Card className="empty"><h2>{title}</h2>{children}</Card>
-  </WorkspaceShell>;
+function Timestamp({ value }: { value: string }) {
+  return <time dateTime={value}>{new Date(value).toLocaleString("en-US", { timeZone: "UTC", timeZoneName: "short" })}</time>;
 }
 
 export default async function AssessmentsPage({ searchParams }: PageProps<"/assessments">) {
   const params = await searchParams;
   if (params.demo === "1") redirect("/demo/assessments");
-  const { user, organization: defaultOrganization } = await requireWorkspace();
-  const organizationId = typeof params.organization === "string" ? params.organization : undefined;
-  const assessmentId = typeof params.assessment === "string" ? params.assessment : undefined;
-  const workspace = await loadAssessmentWorkspace(organizationId ?? defaultOrganization.id, assessmentId);
-  if (workspace.kind === "guest") redirect("/sign-in");
-  if (workspace.kind === "no-membership") {
-    return <EmptyWorkspace title="Join an organization to begin">
-      <p>Your account has no organization membership. Ask your workspace administrator to add you to the organization.</p>
-      <Link className="button" href="/sign-in">Your account</Link>
-    </EmptyWorkspace>;
-  }
-  if (workspace.kind === "unavailable") {
-    return <EmptyWorkspace title="Workspace or assessment unavailable">
-      <p>Choose an organization and assessment that your account can access.</p>
-      <Link className="button" href="/assessments">Open your workspace</Link>
-    </EmptyWorkspace>;
-  }
-  const { organization, organizations, membership, controls, assessments, assessment, findings } = workspace;
-  const readOnly = membership.role === "viewer";
-  const reviewed = controls.filter((control) => {
-    const finding = findings.find(({ control_id }) => control_id === control.id);
-    return finding && finding.status !== "not_assessed";
-  }).length;
-  const percent = Math.round(reviewed / controls.length * 100);
 
-  return <WorkspaceShell customer organizationName={organization.name} role={membership.role} email={user.email}>
-    <div className="page-intro"><div><h1>Assessments</h1><p>Preliminary SOC 2 Security readiness assessments for {organization.name}.</p></div></div>
-    {organizations.length > 1 && <nav className="organization-links" aria-label="Choose organization">
-      {organizations.map((item) => <Link className="button" key={item.id} href={assessmentUrl(item.id)} aria-current={item.id === organization.id ? "page" : undefined}>{item.name}</Link>)}
+  const { client, user, memberships, organization: defaultOrganization } = await requireWorkspace();
+  const selectedId = typeof params.organization === "string" ? params.organization : defaultOrganization.id;
+  const membership = memberships.find(({ organization }) => organization?.id === selectedId);
+  if (!membership?.organization) return <WorkspaceShell customer organizationName="Assessment workspace">
+    <Card className="empty"><h1>Workspace unavailable</h1><p>Choose an organization your account can access.</p>
+      <Link className="button" href="/assessments">Open your workspace</Link>
+    </Card>
+  </WorkspaceShell>;
+
+  const { organization, role } = membership;
+  const [controls, { scan, available }, awsStatus] = await Promise.all([
+    loadSecurityControls(client), loadLatestScan(client, organization.id), loadAssessmentAwsStatus(client, organization.id),
+  ]);
+  const checks = scanChecks(scan);
+  const completed = checks.filter(({ result }) => result);
+  const integrationsUrl = `/integrations?organization=${organization.id}`;
+
+  return <WorkspaceShell customer organizationName={organization.name} role={role} email={user.email}>
+    <div className="page-intro"><div><h1>Assessments</h1><p>Automated security checks and SOC 2 evidence coverage for {organization.name}.</p></div></div>
+    {memberships.length > 1 && <nav className="organization-links" aria-label="Choose organization">
+      {memberships.map(({ organization: item }) => item && <Link className="button" key={item.id}
+        href={`/assessments?organization=${item.id}`} aria-current={item.id === organization.id ? "page" : undefined}>{item.name}</Link>)}
     </nav>}
-    <div className="assessment-notice">
-      <p>Statuses are manual assessments recorded by your team for readiness planning. “Compliant” is self-reported. Automated evidence verification is a future capability.</p>
-    </div>
-    {readOnly && <p className="assessment-notice" role="status">You have viewer access. A member or administrator can create and save assessments.</p>}
-    <div className="assessment-toolbar">
-      <Card>
-        <CardHeader><h2>{assessment ? "Resume an assessment" : "Your first assessment"}</h2></CardHeader>
-        {assessments.length ? <form method="get" className="assessment-picker">
-          <input type="hidden" name="organization" value={organization.id} />
-          <label htmlFor="assessment-picker">Saved assessment</label>
-          <select id="assessment-picker" name="assessment" defaultValue={assessment?.id}>
-            {assessments.map((item) => <option value={item.id} key={item.id}>{item.name} · {new Date(item.created_at).toLocaleDateString("en-US", { timeZone: "UTC" })}</option>)}
-          </select>
-          <button className="button" type="submit">Open assessment</button>
-        </form> : <p className="assessment-empty">No assessments yet. {readOnly ? "Ask a member or administrator to create one." : "Create an assessment to review the eight starter controls."}</p>}
-      </Card>
-      {!readOnly && <Card>
-        <CardHeader><h2>Create an assessment</h2></CardHeader>
-        <CreateAssessmentForm organizationId={organization.id} />
-      </Card>}
-    </div>
-    {assessment && <>
-      <Card className="assessment-progress">
-        <div><h2>{assessment.name}</h2><p>{reviewed} of {controls.length} controls reviewed · {percent}% assessment progress</p></div>
-        <progress value={reviewed} max={controls.length} aria-label="Controls reviewed">{percent}%</progress>
-      </Card>
-      <div className="assessment-controls">
-        {controls.map((control) => <ControlForm key={`${assessment.id}-${control.id}`} organizationId={organization.id} assessmentId={assessment.id}
-          control={control} finding={findings.find(({ control_id }) => control_id === control.id)} readOnly={readOnly} />)}
+    <Card className="assessment-progress">
+      <div><h2>AWS security assessment</h2>
+        {awsStatus === "not_connected" && <p>Connect your AWS account to start automated security assessments.</p>}
+        {awsStatus === "failed" && <p>Check your AWS connection before running another security assessment.</p>}
+        {awsStatus === "connected" && !scan && <p>Your AWS account is connected. Run your first security assessment.</p>}
+        {(!available || awsStatus === "unavailable" || awsStatus === null) && <p>Automated assessment setup is pending.</p>}
+        {awsStatus === "connected" && <p>AWS scan execution will be available after collection is enabled.</p>}
+        {scan && <p>Last scan <Timestamp value={scan.completed_at} /></p>}
       </div>
-    </>}
-    {!assessment && <Card className="assessment-control-preview">
-      <CardHeader><h2>The eight starter controls</h2></CardHeader>
-      <ul className="record-list">{controls.map((control) => <li key={control.id}>
-        <div><strong>{control.code} · {control.title}</strong><p>{control.description}</p></div>
+      {(awsStatus === "not_connected" || awsStatus === "failed") && <Link className="button" href={integrationsUrl}>Open integrations</Link>}
+    </Card>
+    {scan && <div className="metric-grid">
+      <Card className="metric"><h2>Checks completed</h2><strong>{completed.length}</strong></Card>
+      {(["passed", "failed", "unable_to_verify"] as const).map((status) => <Card key={status} className="metric">
+        <h2>{verificationLabels[status]}</h2><strong>{completed.filter(({ result }) => result?.status === status).length}</strong>
+      </Card>)}
+    </div>}
+    <Card className="assessment-control-preview">
+      <CardHeader><h2>AWS technical checks</h2><p>Check results cover specific settings. Overall control readiness also depends on organizational evidence.</p></CardHeader>
+      <ul className="record-list">{checks.map(({ id, title, source, criterion, result }) => <li key={id}>
+        <div><strong>{title}</strong><p>{source} · {criterion}</p>
+          {result && <><p>Last checked <Timestamp value={result.checked_at} /></p><p>{result.finding}</p>
+            {result.remediation && <p><strong>Recommended action</strong> {result.remediation}</p>}
+          </>}
+        </div>
+        <Badge>{verificationLabels[result?.status ?? "not_checked"]}</Badge>
       </li>)}</ul>
-    </Card>}
+    </Card>
+    <Card className="assessment-control-preview">
+      <CardHeader><h2>SOC 2 starter controls</h2><p>All eight controls require organizational review.</p></CardHeader>
+      <ul className="record-list">{controls.map((control) => {
+        const check = checks.find((item) => "control" in item && item.control === control.code);
+        return <li key={control.id}><div><strong>{control.code} · {control.title}</strong><p>{control.criterion} · {control.description}</p>
+          {check && <p>Related technical check · {check.title} · {verificationLabels[check.result?.status ?? "not_checked"]}</p>}
+        </div><Badge>{check ? "Organizational review required" : verificationLabels.not_automatable}</Badge></li>;
+      })}</ul>
+    </Card>
   </WorkspaceShell>;
 }
