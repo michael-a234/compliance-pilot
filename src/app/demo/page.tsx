@@ -14,8 +14,8 @@ export default function Overview() {
     { title: "Controls assessed", value: assessed, detail: "Across 8 Security criteria", icon: ClipboardCheck, tone: "blue", href: "/demo/assessments" },
     { title: "Implemented controls", value: implemented, detail: "Controls marked implemented", icon: ShieldCheck, tone: "green", href: "/demo/assessments" },
     { title: "Requiring attention", value: assessed - implemented, detail: "Controls with identified gaps", icon: CircleAlert, tone: "amber", href: "/demo/assessments" },
-    { title: "Open risks", value: risks.length, detail: "Includes risks in progress", icon: ShieldAlert, tone: "red", href: "/demo/risk-register" },
-    { title: "Remediation tasks", value: tasks.length, detail: "Outstanding action items", icon: ListChecks, tone: "violet", href: "/demo/risk-register#remediation" },
+    { title: "Open risks", value: risks.length, detail: "Includes risks in progress", icon: ShieldAlert, tone: "red", href: "/demo/risk-assessments" },
+    { title: "Remediation tasks", value: tasks.length, detail: "Outstanding action items", icon: ListChecks, tone: "violet", href: "/demo/risk-assessments#remediation" },
   ];
 
   return <>

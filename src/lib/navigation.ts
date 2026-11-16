@@ -6,8 +6,8 @@ export const navigation = [
   { slug: "integrations", label: "Integrations", icon: Plug },
   { slug: "assessments", label: "Assessments", icon: ClipboardCheck },
   { slug: "policies", label: "Policies", icon: FileText },
-  { slug: "risk-register", label: "Risk Register", icon: ShieldAlert },
-  { slug: "vendors", label: "Vendor Management", icon: Users },
+  { slug: "risk-assessments", label: "Risk Assessments", icon: ShieldAlert },
+  { slug: "vendors", label: "Vendor Tracker", icon: Users },
   { slug: "reports", label: "Reports", icon: ChartNoAxesCombined },
   { slug: "settings", label: "Settings & Billing", icon: Settings },
 ];

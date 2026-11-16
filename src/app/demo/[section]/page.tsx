@@ -35,7 +35,7 @@ const descriptions: Record<string, string> = {
   "company-profile": "Organization details and the scope of the demo assessment.",
   assessments: "Review the controls evaluated against selected SOC 2 Security criteria.",
   policies: "Review the sample security policy inventory.",
-  "risk-register": "Review identified risks and outstanding remediation work.",
+  "risk-assessments": "Review identified risks and outstanding remediation work.",
   vendors: "Review third-party services and their latest risk review status.",
   reports: "Review the availability of readiness reports for this workspace.",
   settings: "View demo workspace settings and subscription status.",
@@ -57,7 +57,7 @@ export default async function SectionPage({ params }: PageProps<"/demo/[section]
       </dl>
     </Card>}
     {section === "policies" && <Table title="Policy inventory" columns={["Policy", "Owner", "Status"]} rows={policies} />}
-    {section === "risk-register" && <div className="stack">
+    {section === "risk-assessments" && <div className="stack">
       <Table title="Open risks" columns={["Risk", "Impact", "Owner", "Status"]} rows={risks.map(({ name, impact, owner, status }) => [name, impact, owner, status])} />
       <Card id="remediation"><CardHeader><h2>Outstanding remediation tasks</h2></CardHeader>
         <ul className="record-list task-list">{tasks.map((task) => <li key={task}><strong>{task}</strong><Badge>Open</Badge></li>)}</ul>

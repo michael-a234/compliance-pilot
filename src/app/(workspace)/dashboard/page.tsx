@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardCheck, ShieldCheck, CircleAlert, ShieldAlert, ListChecks, FileText } from "lucide-react";
+import { ClipboardCheck, ShieldCheck, CircleAlert, FileText } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { requireWorkspace } from "@/lib/workspace";
@@ -11,13 +11,11 @@ export const metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const { client, organization } = await requireWorkspace();
   const org = organization.id;
-  const [{ scan, available }, evidence, risks, tasks] = await Promise.all([
+  const [{ scan, available }, evidence] = await Promise.all([
     loadLatestScan(client, org),
     client.from("evidence").select("id, name, created_at").eq("organization_id", org).order("created_at", { ascending: false }).limit(5),
-    client.from("risks").select("id", { count: "exact", head: true }).eq("organization_id", org).in("status", ["open", "in_progress"]),
-    client.from("remediation_tasks").select("id", { count: "exact", head: true }).eq("organization_id", org).in("status", ["open", "in_progress"]),
   ]);
-  if (evidence.error || risks.error || tasks.error) throw new Error("Unable to load dashboard data.");
+  if (evidence.error) throw new Error("Unable to load dashboard data.");
   const checks = scanChecks(scan);
   const completed = checks.filter(({ result }) => result);
   const passed = completed.filter(({ result }) => result?.status === "passed").length;
@@ -25,8 +23,6 @@ export default async function DashboardPage() {
     { title: "Checks completed", value: completed.length, icon: ClipboardCheck, tone: "blue", href: "/assessments" },
     { title: "Checks passed", value: passed, icon: ShieldCheck, tone: "green", href: "/assessments" },
     { title: "Requiring attention", value: completed.length - passed, icon: CircleAlert, tone: "amber", href: "/assessments" },
-    { title: "Open risks", value: risks.count ?? 0, icon: ShieldAlert, tone: "red", href: "/risk-register" },
-    { title: "Remediation tasks", value: tasks.count ?? 0, icon: ListChecks, tone: "violet", href: "/risk-register" },
   ];
   return <>
     <div className="page-intro"><div><h1>Overview</h1><p>SOC 2 Security readiness for {organization.name}.</p></div></div>
@@ -34,7 +30,7 @@ export default async function DashboardPage() {
       <div className="readiness-copy"><Badge className="framework-badge"><ShieldCheck size={14} /> SOC 2 · Security</Badge>
         <h2>Automated security assessment</h2>
         <p>{scan ? `Latest scan completed ${new Date(scan.completed_at).toLocaleString("en-US", { timeZone: "UTC", timeZoneName: "short" })}.` : available ? "No automated assessment has run yet." : "Automated assessment setup is pending."}</p>
-        <Link className="button" href="/assessments">Open assessments</Link>
+        <div className="organization-links"><Link className="button" href="/assessments">Open assessments</Link><Link className="button" href="/risk-assessments">Open risk assessments</Link></div>
       </div>
       <div className="gauge">
         <div><strong>{scan ? completed.length : "—"}</strong><span>Checks run</span></div>
