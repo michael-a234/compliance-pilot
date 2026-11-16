@@ -23,10 +23,16 @@ export async function createVendor(_: string, form: FormData) {
   if (!canWrite(role)) return "You have read-only access.";
   const name = text(form, "name");
   const service = text(form, "service");
+  const id = text(form, "vendor");
   if (!name || name.length > 120 || service.length > 240) return "Enter a vendor name and a short service description.";
-  const result = await client.from("vendors").insert({ name, service: service || null, organization_id: organization.id }).select("id").single();
+  if (id && !vendorUuid.test(id)) return "Could not find the vendor.";
+  const values = { name, service: service || null };
+  const result = id
+    ? await client.from("vendors").update(values).eq("organization_id", organization.id).eq("id", id).select("id").single()
+    : await client.from("vendors").insert({ ...values, organization_id: organization.id }).select("id").single();
   if (result.error) return result.error.code === "23505" ? "A vendor with that name already exists." : "Could not save the vendor.";
   revalidatePath("/vendors");
+  if (id) return "Vendor details saved.";
   redirect(`/vendors?vendor=${result.data.id}`);
 }
 

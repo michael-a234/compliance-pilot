@@ -2,10 +2,10 @@ import Link from "next/link";
 import { ArrowRight, Check, ClipboardCheck, Cloud, FileText, ShieldAlert, ShieldCheck } from "lucide-react";
 
 const features = [
-  { icon: Cloud, title: "Automated Evidence Collection", description: "Connect AWS and collect security configurations automatically.", upcoming: true },
-  { icon: ClipboardCheck, title: "SOC 2 Readiness", description: "Assess controls and track compliance gaps.", upcoming: false },
-  { icon: FileText, title: "Policy Management", description: "Create and manage security policies.", upcoming: true },
-  { icon: ShieldAlert, title: "Risk & Vendor Management", description: "Track risks and third-party compliance.", upcoming: true },
+  { icon: Cloud, title: "AWS security checks", description: "Review S3 Public Access Block findings and saved evidence in the AWS pilot." },
+  { icon: ClipboardCheck, title: "Risk assessments", description: "Reuse AWS checklists, score risks, and assign mitigation owners and due dates." },
+  { icon: FileText, title: "Policy templates", description: "Generate, review, and export security policies from eight editable templates." },
+  { icon: ShieldAlert, title: "Vendor evidence", description: "Track missing and expiring vendor documents and upload files privately." },
 ];
 
 export default function HomePage() {
@@ -16,16 +16,15 @@ export default function HomePage() {
         <span className="brand-text">Compliance Pilot<span className="brand-attribution">by Avero</span></span>
       </Link>
       <div className="landing-nav-links"><a href="#features">Features</a><a href="#how-it-works">How It Works</a></div>
-      <div className="landing-actions"><Link href="/sign-in">Sign In</Link><Link className="button primary" href="/sign-up">Get Started</Link></div>
+      <div className="landing-actions"><Link href="/sign-in">Sign In</Link><Link className="button primary" href="/sign-up">Create workspace</Link></div>
     </nav></header>
     <main>
       <section className="landing-hero"><div className="landing-inner landing-hero-grid">
         <div>
-          <h1>SOC 2 Readiness,<br />Made Simple.</h1>
-          <p>Connect your systems, automate security evidence collection, manage policies, and track your compliance readiness—all in one place.</p>
-          <div className="landing-actions"><Link className="button primary" href="/sign-up">Get Started Free <ArrowRight size={16} /></Link>
-            <Link className="button" href="/demo">View Demo</Link></div>
-          <p className="landing-availability">SOC 2 assessments are available now. Automated AWS evidence collection is coming soon.</p>
+          <h1>Organize your SOC 2 readiness.</h1>
+          <p>Review AWS findings, assign risk mitigations, and prepare policies and vendor evidence in one workspace.</p>
+          <div className="landing-actions"><Link className="button primary" href="/sign-up">Create a workspace <ArrowRight size={16} /></Link>
+            <Link className="button" href="/demo">Explore demo</Link></div>
         </div>
         <div className="landing-preview">
           <div className="landing-preview-header"><span className="icon-tile blue"><ClipboardCheck size={19} /></span><div>
@@ -37,13 +36,13 @@ export default function HomePage() {
       </div></section>
       <section id="features" className="landing-inner landing-section">
         <h2>Features</h2>
-        <div className="landing-feature-grid">{features.map(({ icon: Icon, title, description, upcoming }) => <article className="card landing-feature" key={title}>
-          <Icon size={22} aria-hidden /><h3>{title}</h3><p>{description}</p>{upcoming && <span className="badge">Coming soon</span>}
+        <div className="landing-feature-grid">{features.map(({ icon: Icon, title, description }) => <article className="card landing-feature" key={title}>
+          <Icon size={22} aria-hidden /><h3>{title}</h3><p>{description}</p>
         </article>)}</div>
       </section>
       <section id="how-it-works" className="landing-steps"><div className="landing-inner landing-section">
         <h2>How It Works</h2>
-        <ol><li>Create your company workspace.</li><li>Connect your systems and assess your controls.</li><li>Track readiness and resolve gaps.</li></ol>
+        <ol><li>Create your company workspace.</li><li>Review your AWS findings and SOC 2 controls.</li><li>Assign mitigations and collect evidence.</li></ol>
       </div></section>
     </main>
     <footer className="landing-inner landing-footer"><strong>Avero Safety</strong><span>Compliance Pilot by Avero</span></footer>

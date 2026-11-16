@@ -11,7 +11,8 @@ export async function generateMetadata({ params }: PageProps<"/[section]">) {
 export default async function SectionPage({ params }: PageProps<"/[section]">) {
   const { section } = await params;
   if (section === "risk-register") redirect("/risk-assessments");
-  const { client, organization, user } = await requireWorkspace();
+  if (section === "reports") redirect("/assessments");
+  const { client, organization } = await requireWorkspace();
   const item = navigation.find(({ slug }) => slug && slug === section);
   if (!item) notFound();
   const company = section === "company-profile" ? await client.from("organizations").select("*").eq("id", organization.id).single() : null;
@@ -22,7 +23,5 @@ export default async function SectionPage({ params }: PageProps<"/[section]">) {
     {company?.data && <Card><CardHeader><h2>Organization details</h2></CardHeader><dl className="details">
       {["name", "website", "industry", "assessment_scope"].map((field) => <div key={field}><dt>{field.replaceAll("_", " ")}</dt><dd>{company.data[field] || "Not provided"}</dd></div>)}
     </dl></Card>}
-    {section === "reports" && <Card className="empty"><h2>No reports generated</h2><p>Readiness report exports are coming soon.</p></Card>}
-    {section === "settings" && <Card className="empty"><h2>Account</h2><p>{user.email}</p></Card>}
   </>;
 }

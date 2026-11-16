@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AssessmentNavigation } from "@/components/assessment-navigation";
 import { ArrowLeft, FileText, Plug } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +51,7 @@ export default async function SectionPage({ params }: PageProps<"/demo/[section]
   return <>
     <Link className="back-link" href="/demo"><ArrowLeft size={16} /> Overview</Link>
     <div className="page-intro"><div><h1>{item.label}</h1><p>{descriptions[section]}</p></div></div>
+    {section === "risk-assessments" && <AssessmentNavigation current="risk" demo />}
     {section === "company-profile" && <Card>
       <CardHeader><h2>Organization details</h2></CardHeader>
       <dl className="details">

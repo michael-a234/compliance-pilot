@@ -2,6 +2,9 @@ import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/card";
 import { requireWorkspace } from "@/lib/workspace";
 import { RunForm, StartRun, TemplateForm, type Run, type Template } from "./forms";
+import { AssessmentNavigation } from "@/components/assessment-navigation";
+import { DownloadCsv } from "@/components/download-csv";
+import { riskScore } from "@/lib/risks/checklist";
 
 export const metadata = { title: "Risk Assessments" };
 
@@ -26,8 +29,14 @@ export default async function RiskAssessmentsPage({ searchParams }: PageProps<"/
   if (run?.error) throw new Error("Unable to load this assessment.");
   return <div className="stack risk-fields">
     <div className="page-intro"><div><h1>Risk Assessments</h1><p>Reuse AWS checklists to score risks and track mitigations.</p></div></div>
+    <AssessmentNavigation current="risk" />
     {run?.data && <Card><CardHeader><h2>{run.data.title}</h2></CardHeader>
-      <RunForm key={run.data.id} run={run.data} editable={editable} /></Card>}
+      <div className="card-body stack"><div className="organization-links"><Link className="text-button" href="/risk-assessments">Back to risk assessments</Link>
+        <DownloadCsv filename="risk-assessment.csv" rows={[["Question", "Result", "Likelihood", "Impact", "Score", "Mitigation", "Owner", "Due date", "Mitigation status"], ...run.data.items.map(({ question, review, noRisk }) => [
+          question, noRisk ? "No risk identified" : review ? "Risk identified" : "Unreviewed", review?.likelihood ?? null, review?.impact ?? null,
+          review ? riskScore(review.likelihood, review.impact)?.score ?? null : null, review?.mitigation ?? null, review?.owner ?? null, review?.dueDate ?? null, review?.status ?? null,
+        ])]} /></div>
+        <RunForm key={run.data.id} run={run.data} editable={editable} /></div></Card>}
     <Card><CardHeader><h2>Checklist templates</h2></CardHeader>
       {templates.data.length ? <ul className="record-list">{templates.data.map((template) => <li key={template.id}>
         <Link href={`?template=${template.id}`}>{template.title} · {template.questions.length} questions</Link>

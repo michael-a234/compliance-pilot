@@ -246,6 +246,30 @@ button:disabled { cursor: default; opacity: .6; }
 .landing-steps li { display: flex; align-items: center; gap: 12px; font-weight: 650; counter-increment: landing-step; }
 .landing-steps li::before { content: counter(landing-step); display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 8px; background: #e0ebff; color: #234fab; }
 .landing-footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 24px; color: #52627d; }
+.card-body { padding: 0 20px 20px; }
+.card-body dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+.form-grid, .template-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.form-grid label, .policy-fields label { display: grid; gap: 5px; font-weight: 600; }
+.form-grid input, .form-grid textarea { width: 100%; border: 1px solid #cdd8e9; border-radius: 8px; padding: 9px 10px; font-weight: 400; }
+.form-grid dt { color: var(--muted); font-weight: 600; }
+.section-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.section-tabs a { border-bottom: 2px solid transparent; padding: 9px 12px; color: var(--muted); font-weight: 650; }
+.section-tabs a[aria-current] { color: var(--accent); border-bottom-color: var(--accent); }
+.template-grid legend { margin-bottom: 10px; font-weight: 650; }
+.template-option { display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.template-option:has(input:checked) { border-color: var(--accent); background: #f1f5ff; }
+.template-option input { margin-top: 3px; accent-color: var(--accent); }
+.template-option small { display: block; color: var(--muted); margin-top: 3px; }
+.workspace-detail { border: 1px solid var(--border); border-radius: 9px; padding: 11px 13px; overflow-wrap: anywhere; }
+.workspace-detail summary { cursor: pointer; font-weight: 650; }
+.workspace-detail[open] > summary { margin-bottom: 10px; }
+.status-note { padding: 10px 12px; background: #edf2fb; border-radius: 7px; color: #344866; }
+.button:disabled { cursor: wait; opacity: .65; }
+@media (max-width: 560px) {
+  .form-grid, .template-grid { grid-template-columns: minmax(0, 1fr); }
+  .page-intro { flex-wrap: wrap; }
+  .card-body { padding-inline: 14px; }
+}
 @media (max-width: 810px) {
   .landing-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .landing-hero-grid, .landing-steps ol { grid-template-columns: 1fr; }

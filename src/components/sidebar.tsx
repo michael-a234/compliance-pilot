@@ -29,9 +29,9 @@ export function Sidebar({ organizationName = company.name, customer = false, rol
         </div>
         <nav aria-label="Workspace navigation">
           <p className="nav-label">Workspace</p>
-          {navigation.map(({ slug, label, icon: Icon }) => {
+          {navigation.filter(({ slug }) => !["risk-assessments", "reports"].includes(slug)).map(({ slug, label, icon: Icon }) => {
             const href = customer ? (slug ? `/${slug}` : "/dashboard") : (slug ? `/demo/${slug}` : "/demo");
-            return <Link key={href} href={href} onClick={() => setExpanded(false)} aria-current={pathname === href ? "page" : undefined}>
+            return <Link key={href} href={href} onClick={() => setExpanded(false)} aria-current={pathname === href || (slug === "assessments" && pathname === (customer ? "/risk-assessments" : "/demo/risk-assessments")) ? "page" : undefined}>
               <Icon size={17} aria-hidden /> {label}
             </Link>;
           })}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardCheck, ShieldCheck, CircleAlert, FileText } from "lucide-react";
+import { ClipboardCheck, ShieldCheck, CircleAlert, FileText, Users } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { requireWorkspace } from "@/lib/workspace";
@@ -11,9 +11,12 @@ export const metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const { client, organization } = await requireWorkspace();
   const org = organization.id;
-  const [{ scan, available }, evidence] = await Promise.all([
+  const [{ scan, available }, evidence, drafts, documents] = await Promise.all([
     loadLatestScan(client, org),
     client.from("evidence").select("id, name, created_at").eq("organization_id", org).order("created_at", { ascending: false }).limit(5),
+    client.from("policies").select("id", { count: "exact", head: true }).eq("organization_id", org).eq("status", "draft"),
+    client.from("vendor_checklist_items").select("id", { count: "exact", head: true }).eq("organization_id", org)
+      .eq("kind", "document").eq("required", true).is("storage_path", null),
   ]);
   if (evidence.error) throw new Error("Unable to load dashboard data.");
   const checks = scanChecks(scan);
@@ -22,7 +25,9 @@ export default async function DashboardPage() {
   const metrics = [
     { title: "Checks completed", value: completed.length, icon: ClipboardCheck, tone: "blue", href: "/assessments" },
     { title: "Checks passed", value: passed, icon: ShieldCheck, tone: "green", href: "/assessments" },
-    { title: "Requiring attention", value: completed.length - passed, icon: CircleAlert, tone: "amber", href: "/assessments" },
+    { title: "AWS findings to review", value: completed.length - passed, icon: CircleAlert, tone: "amber", href: "/assessments" },
+    { title: "Policy drafts", value: drafts.count ?? "—", icon: FileText, tone: "violet", href: "/policies" },
+    { title: "Missing vendor documents", value: documents.count ?? "—", icon: Users, tone: "blue", href: "/vendors" },
   ];
   return <>
     <div className="page-intro"><div><h1>Overview</h1><p>SOC 2 Security readiness for {organization.name}.</p></div></div>

@@ -4,6 +4,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { requireWorkspace } from "@/lib/workspace";
 import { vendorItemStatus, vendorReviewWindow, vendorUuid, type VendorItem } from "@/lib/vendors/checklist";
 import { EvidenceUpload, ItemForm, VendorForm } from "./forms";
+import { DownloadCsv } from "@/components/download-csv";
 
 export const metadata = { title: "Vendor Tracker" };
 
@@ -25,8 +26,18 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
   const status = (item: VendorItem) => vendorItemStatus(item, today, soon);
   return <div className="stack">
     <div className="page-intro"><div><h1>Vendor Tracker</h1><p>Track vendor information, evidence, and renewal dates.</p></div></div>
-    {selected && <Card><CardHeader><h2>{selected.name}</h2><p>{selected.service}</p></CardHeader>
-      <div className="stack">{checklist.data.map((item) => <details key={item.id}>
+    {selected && <Card><CardHeader><div><h2>{selected.name}</h2>{selected.service && <p>{selected.service}</p>}</div></CardHeader>
+      <div className="card-body stack"><div className="organization-links">
+        <Link className="text-button" href="/vendors">Back to vendors</Link>
+        <DownloadCsv filename="vendor-checklist.csv" rows={[["Item", "Status", "Required", "Due date", "Expiry or review", "Evidence filename", "Notes"],
+          ...checklist.data.map((item) => [item.label, status(item), item.required ? "Yes" : "No", item.due_on, item.expires_on, item.file_name, item.details])]} />
+      </div>
+      <div className="organization-links" aria-label="Vendor document status">
+        {["Missing", "Due soon", "Expired"].map((label) => <Badge key={label} className={label === "Due soon" ? "status-partial" : "status-missing"}>{label} · {checklist.data.filter((item) =>
+          item.kind === "document" && status(item).toLowerCase().includes(label.toLowerCase())).length}</Badge>)}
+      </div>
+      {editable && <details className="workspace-detail"><summary>Edit vendor details</summary><VendorForm vendor={selected} /></details>}
+      {checklist.data.map((item) => <details className="workspace-detail" key={item.id}>
         <summary>{item.label} <Badge>{status(item)}</Badge></summary>
         <div className="stack">
           {(item.due_on || item.expires_on) && <p>{[
@@ -38,11 +49,11 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
         </div>
       </details>)}</div>
     </Card>}
-    <Card><CardHeader><h2>Vendors</h2></CardHeader>
+    {!selected && <Card><CardHeader><h2>Vendors</h2></CardHeader>
       {vendors.data.length ? <ul className="record-list">{vendors.data.map((row) => <li key={row.id}>
         <Link href={`/vendors?vendor=${row.id}`}>{row.name}</Link>{row.service && <span>{row.service}</span>}
       </li>)}</ul> : <p>No vendors yet.</p>}
-    </Card>
-    {editable && <Card><CardHeader><h2>Add vendor</h2></CardHeader><VendorForm /></Card>}
+    </Card>}
+    {!selected && editable && <Card><CardHeader><h2>Add vendor</h2></CardHeader><div className="card-body"><VendorForm /></div></Card>}
   </div>;
 }

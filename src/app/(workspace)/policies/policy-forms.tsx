@@ -20,12 +20,15 @@ export function PolicyGenerator() {
   const [selected, select] = useState<string[]>([]);
   const [state, action, pending] = useActionState(generatePolicies, initial);
   return <Card><CardHeader><h2>Policy templates</h2><p>Select the policies you want to generate.</p></CardHeader>
-    <form action={action} className="stack">
-      <fieldset disabled={pending} className="stack"><legend>Available templates</legend>
-        {policyTemplates.map((template) => <label key={template.id}>
+    <form action={action} className="stack card-body">
+      <fieldset disabled={pending} className="template-grid"><legend>Available templates</legend>
+        {policyTemplates.map((template) => <label className="template-option" key={template.id}>
           <input type="checkbox" name="template" value={template.id} checked={selected.includes(template.id)}
-            onChange={(event) => select(event.target.checked ? [...selected, template.id] : selected.filter((id) => id !== template.id))} />
-          {" "}{template.title} · {template.support}
+            onChange={(event) => {
+              if (event.target.checked) select([...selected, template.id]);
+              else if (window.confirm("Remove this template and discard its entered details?")) select(selected.filter((id) => id !== template.id));
+            }} />
+          <span><strong>{template.title}</strong><small>{template.support}</small></span>
         </label>)}
       </fieldset>
       {selected.length > 0 && <div className="policy-fields stack">
@@ -60,7 +63,7 @@ function exportPolicy(policy: Policy) {
 export function PolicyEditor({ policy, owner }: { policy: Policy; owner: boolean }) {
   const [state, action, pending] = useActionState(updatePolicy, initial);
   const [body, setBody] = useState(policy.body);
-  return <details>
+  return <details className="workspace-detail">
     <summary>{policy.title} · v{policy.version} · {policy.status}</summary>
     {owner && policy.status === "draft" ? <form action={action} className="control-form stack">
       <input type="hidden" name="policy" value={policy.id} />
@@ -70,6 +73,9 @@ export function PolicyEditor({ policy, owner }: { policy: Policy; owner: boolean
       <div className="organization-links">
         <button className="button" name="intent" value="save" disabled={pending}>Save draft</button>
         <button className="button primary" name="intent" value="approve" disabled={pending}>Approve policy</button>
+        <button className="button" type="button" disabled={pending || body === policy.body} onClick={() => {
+          if (window.confirm("Discard unsaved edits to this policy?")) setBody(policy.body);
+        }}>Discard changes</button>
       </div>
       {state.message && <p role={state.ok ? "status" : "alert"}>{state.message}</p>}
     </form> : <p style={{ whiteSpace: "pre-wrap" }}>{policy.body}</p>}

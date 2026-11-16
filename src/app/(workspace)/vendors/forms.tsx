@@ -5,15 +5,19 @@ import { useRouter } from "next/navigation";
 import { maxVendorEvidenceBytes, vendorEvidenceTypes, type VendorItem } from "@/lib/vendors/checklist";
 import { createVendor, saveVendorItem } from "./actions";
 
-export function VendorForm() {
+export function VendorForm({ vendor }: { vendor?: { id: string; name: string; service: string | null } }) {
   const [message, action, pending] = useActionState(createVendor, "");
-  const [name, setName] = useState("");
-  const [service, setService] = useState("");
+  const [name, setName] = useState(vendor?.name ?? "");
+  const [service, setService] = useState(vendor?.service ?? "");
   return <form action={action} className="stack policy-fields">
+    {vendor && <input name="vendor" type="hidden" value={vendor.id} />}
     <label>Vendor name<input name="name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></label>
     <label>Service<input name="service" maxLength={240} value={service} onChange={(e) => setService(e.target.value)} /></label>
-    <button className="button primary" disabled={pending}>{pending ? "Adding…" : "Add vendor"}</button>
-    {message && <p role="alert">{message}</p>}
+    <div className="organization-links">
+      <button className="button primary" disabled={pending}>{pending ? "Saving…" : vendor ? "Save vendor" : "Add vendor"}</button>
+      {vendor && <button className="button" type="button" disabled={pending} onClick={() => { setName(vendor.name); setService(vendor.service ?? ""); }}>Cancel changes</button>}
+    </div>
+    {message && <p role="status">{message}</p>}
   </form>;
 }
 

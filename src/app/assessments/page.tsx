@@ -9,6 +9,7 @@ import { scanChecks, verificationLabels } from "@/lib/assessments/types";
 import { S3ScanForm } from "@/components/assessments/s3-scan-form";
 import { protectionFlags, type ProtectionObservation } from "@/lib/aws/s3-evidence";
 import { isS3PilotEnabled } from "@/lib/aws/s3-pilot";
+import { AssessmentNavigation } from "@/components/assessment-navigation";
 
 export const metadata = { title: "Assessments" };
 
@@ -53,12 +54,14 @@ export default async function AssessmentsPage({ searchParams }: PageProps<"/asse
 
   return <WorkspaceShell customer organizationName={organization.name} role={role} email={user.email}>
     <div className="page-intro"><div><h1>Assessments</h1><p>Automated security checks and SOC 2 evidence coverage for {organization.name}.</p></div></div>
+    <AssessmentNavigation current="aws" organization={organization.id} />
     {memberships.length > 1 && <nav className="organization-links" aria-label="Choose organization">
       {memberships.map(({ organization: item }) => item && <Link className="button" key={item.id}
         href={`/assessments?organization=${item.id}`} aria-current={item.id === organization.id ? "page" : undefined}>{item.name}</Link>)}
     </nav>}
     <Card className="assessment-progress">
       <div><h2>AWS security assessment</h2>
+        <Badge className={awsStatus === "connected" ? "status-implemented" : "status-partial"}>{awsStatus === "connected" ? "AWS connected" : awsStatus === "failed" ? "Connection needs attention" : awsStatus === "not_connected" ? "AWS disconnected" : "Connection unavailable"}</Badge>
         {awsStatus === "not_connected" && <p>Connect your AWS account to start automated security assessments.</p>}
         {awsStatus === "failed" && <p>Check your AWS connection before running another security assessment.</p>}
         {awsStatus === "connected" && !s3 && canRunS3 && <p>Your AWS account is connected. Run your first AWS S3 scan.</p>}
@@ -67,8 +70,8 @@ export default async function AssessmentsPage({ searchParams }: PageProps<"/asse
         {scan && <p>Last scan <Timestamp value={scan.completed_at} /></p>}
         {s3?.evidence && <Link href="#saved-s3-assessment">View saved automated assessment</Link>}
       </div>
-      {(awsStatus === "not_connected" || awsStatus === "failed") && <Link className="button" href={integrationsUrl}>Open integrations</Link>}
-      {canRunS3 && <S3ScanForm organization={organization.id} />}
+      <div className="organization-links"><Link className="button" href={integrationsUrl}>Open integrations</Link>
+        {canRunS3 && <S3ScanForm organization={organization.id} />}</div>
     </Card>
     {s3?.evidence && s3.evaluation && <section id="saved-s3-assessment"><Card className="assessment-control-preview">
       <CardHeader><h2>S3 Public Access Block evidence</h2><p>CC6.1 · AWS account {s3.evidence.awsAccountId}</p></CardHeader>

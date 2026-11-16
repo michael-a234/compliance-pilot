@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/card";
 import { controls } from "@/lib/demo";
+import { AssessmentNavigation } from "@/components/assessment-navigation";
 
 export function DemoAssessment() {
   return <>
     <div className="page-intro"><div><h1>Assessments</h1><p>Explore the read-only demo assessment.</p></div></div>
+    <AssessmentNavigation current="aws" demo />
     <div className="assessment-notice">
       <p>These are sample records. Sign in to save assessments for your organization.</p>
       <Link className="button" href="/sign-in">Sign in to your workspace</Link>
