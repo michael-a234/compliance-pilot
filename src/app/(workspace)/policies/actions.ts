@@ -12,7 +12,7 @@ function readField(form: FormData, name: string, max = 500) {
 }
 
 export async function generatePolicies(_: Feedback, form: FormData): Promise<Feedback> {
-  const { client, organization, user, role } = await requireWorkspace();
+  const { client, organization, role } = await requireWorkspace();
   if (role !== "owner") return { ok: false, message: "Only the workspace owner can generate policies." };
   const selected = form.getAll("template");
   const templates = policyTemplates.filter(({ id }) => selected.includes(id));
@@ -20,6 +20,10 @@ export async function generatePolicies(_: Feedback, form: FormData): Promise<Fee
   const shared = sharedPolicyFields.map((key) => readField(form, key));
   if (shared.some((value) => !value) || !/^\d{4}-\d{2}-\d{2}$/.test(shared[3])) {
     return { ok: false, message: "Complete the shared policy details." };
+  }
+  const effectiveDate = new Date(shared[3] + "T00:00:00Z");
+  if (!Number.isFinite(effectiveDate.valueOf()) || effectiveDate.toISOString().slice(0, 10) !== shared[3]) {
+    return { ok: false, message: "Enter a valid effective date." };
   }
   const { data, error } = await client.from("policies").select("title, version")
     .eq("organization_id", organization.id).in("title", templates.map(({ title }) => title));
@@ -32,7 +36,7 @@ export async function generatePolicies(_: Feedback, form: FormData): Promise<Fee
     const content = template.body.replace(/\{\{([a-z_]+)\}\}/g, (_, field: string) => fields.get(field) ?? "");
     const [owner, approver, scope, effectiveDate, cadence] = shared;
     drafts.push({
-      organization_id: organization.id, created_by: user.id, title: template.title, version, status: "draft",
+      organization_id: organization.id, title: template.title, version, status: "draft",
       body: [
         `${organization.name} · Version ${version}`,
         `Owner: ${owner}\nApprover: ${approver}\nScope: ${scope}\nEffective date: ${effectiveDate}\nReview cadence: ${cadence}`,

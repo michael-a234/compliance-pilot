@@ -13,6 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "build:aws-broker": "esbuild aws/broker.ts --bundle --platform=node --target=node22 --conditions=react-server --outfile=dist/aws-broker/index.cjs",
     "test:aws-broker": "esbuild scripts/test-aws-broker.ts --bundle --platform=node --target=node22 --conditions=react-server --outfile=dist/test-aws-broker.cjs && node --test dist/test-aws-broker.cjs",
+    "test:workspaces": "node scripts/test-workspaces.mjs",
     "build:workers": "opennextjs-cloudflare build",
     "deploy:workers": "opennextjs-cloudflare deploy",
     "preview:workers": "opennextjs-cloudflare preview"
