@@ -2,6 +2,8 @@
 
 Billing uses Stripe-hosted Checkout and the Customer Portal. A workspace owner can start one subscription using the workspace’s saved Stripe Customer. Checkout retries reuse a reservation and an idempotency key. Billing status comes from verified webhooks and Stripe’s current subscription state. Sandbox billing leaves workspace feature access available.
 
+Workspace owners can open the test Customer Portal from Settings & Billing and sign in with their Stripe customer email. The saved portal configuration is `bpc_1UcwHF0v16nbgCLL4gjmieOM`. The direct login link works independently of the app’s Checkout configuration. The customer-specific **Manage billing** action uses this same configuration after a Stripe customer is linked to the workspace.
+
 ## Stripe Dashboard
 
 1. Open your Stripe sandbox. Create a product called **Compliance Pilot by Avero** and add one recurring price. Set the currency, amount, and interval, then copy its Price ID.

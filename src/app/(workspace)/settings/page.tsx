@@ -2,6 +2,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { requireWorkspace } from "@/lib/workspace";
 import { billingConfig } from "@/lib/billing/stripe";
 import { BillingForm } from "./billing-form";
+import { sandboxPortalLogin } from "@/lib/billing/portal";
 
 export const metadata = { title: "Settings & Billing" };
 
@@ -28,6 +29,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         {billing === "returned" && <p role="status">Stripe confirms the status by webhook. Refresh shortly to check for an update.</p>}
         {!enabled && <p className="status-note">Stripe sandbox setup required. You can continue using the workspace.</p>}
         {role !== "owner" && <p>The workspace owner manages billing.</p>}
+        {role === "owner" && <div className="stack">
+          <a className="button" href={sandboxPortalLogin} target="_blank" rel="noopener noreferrer">Open test Customer Portal</a>
+          <p>Sign in to Stripe using the email associated with your test billing customer.</p>
+        </div>}
         {role === "owner" && enabled && <div className="organization-links">
           {!subscribed && <BillingForm portal={false} />}
           {data?.stripe_customer_id && <BillingForm portal />}

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireWorkspace } from "@/lib/workspace";
 import { billingConfig, currentStripeSubscription, stripeRequest } from "@/lib/billing/stripe";
 import { billingStore } from "@/lib/billing/store";
+import { sandboxPortalConfiguration } from "@/lib/billing/portal";
 
 const checkoutLifetime = 3600;
 
@@ -93,7 +94,7 @@ export async function openPortal() {
     const row = await store.from("subscriptions").select("stripe_customer_id").eq("organization_id", organization.id).maybeSingle();
     if (!row.data?.stripe_customer_id) return "Start Checkout before opening the billing portal.";
     const portal = await stripeRequest<{ url: string }>(config, "billing_portal/sessions", {
-      customer: row.data.stripe_customer_id, return_url: config.returnUrl,
+      customer: row.data.stripe_customer_id, return_url: config.returnUrl, configuration: sandboxPortalConfiguration,
     });
     url = stripeRedirectUrl(portal.url, "billing.stripe.com");
   } catch {
