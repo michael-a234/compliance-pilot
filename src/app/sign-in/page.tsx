@@ -1,13 +1,16 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { ShieldCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { createSupabaseClient } from "@/lib/supabase/server";
+import { signInCsrfCookie } from "@/lib/sign-in-csrf";
 import { signIn, signOut } from "./actions";
 
 export const metadata = { title: "Sign in" };
 
 export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
   const { error, reset } = await searchParams;
+  const csrfToken = (await cookies()).get(signInCsrfCookie)?.value;
   const supabase = await createSupabaseClient(true);
   const session = await supabase?.auth.getClaims();
   const claims = session?.data?.claims;
@@ -24,11 +27,16 @@ export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
       {error === "link" && <p className="form-error" role="alert">This link is invalid or expired.</p>}
       {error === "invalid" && <p className="form-error" role="alert">Sign-in failed. Check your email and password and try again.</p>}
       {error === "sign-out" && <p className="form-error" role="alert">Sign-out failed. Try again.</p>}
+      {error === "csrf" && <p className="form-error" role="alert">This form expired. Please try again.</p>}
       {claims ? <>
         <p>{claims.email ? `Signed in as ${claims.email}.` : "You are signed in."}</p>
         <Link className="button primary" href="/dashboard">Open workspace</Link>
-        <form action={signOut}><button className="button" type="submit">Sign out</button></form>
+        <form action={signOut}>
+          <input type="hidden" name="csrfToken" value={csrfToken} />
+          <button className="button" type="submit">Sign out</button>
+        </form>
       </> : supabase ? <form className="auth-form" action={signIn}>
+        <input type="hidden" name="csrfToken" value={csrfToken} />
         <label>Email<input name="email" type="email" autoComplete="email" required /></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
         <button className="button primary" type="submit">Sign in</button>

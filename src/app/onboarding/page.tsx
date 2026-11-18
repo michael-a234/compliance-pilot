@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { AuthCard } from "@/components/auth-card";
 import { createSupabaseClient } from "@/lib/supabase/server";
 import { workspaceSession } from "@/lib/workspace";
 import { signOut } from "@/app/sign-in/actions";
+import { signInCsrfCookie } from "@/lib/sign-in-csrf";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +36,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
   if (!session) redirect("/sign-in");
   if (session.memberships.some(({ organization }) => organization)) redirect("/dashboard");
   const { error } = await searchParams;
+  const csrfToken = (await cookies()).get(signInCsrfCookie)?.value;
   return <AuthCard title="Create your company workspace">
     <p>{session.user.email}</p>
     {error && <p className="form-error" role="alert">{error === "setup" ? "Workspace creation is awaiting database setup."
@@ -44,6 +47,9 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
       <label>Company website (optional)<input name="website" type="url" autoComplete="url" placeholder="https://" maxLength={2048} /></label>
       <button className="button primary">Create workspace</button>
     </form>
-    <form action={signOut}><button className="button">Sign out</button></form>
+    <form action={signOut}>
+      <input type="hidden" name="csrfToken" value={csrfToken} />
+      <button className="button">Sign out</button>
+    </form>
   </AuthCard>;
 }

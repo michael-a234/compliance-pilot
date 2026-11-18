@@ -30,7 +30,12 @@ export default function Overview() {
         <p>{implemented} of {assessed} assessed controls are implemented in this demo.</p>
         <span className="delta"><TrendingUp size={15} /> +{change} pts vs. September</span>
       </div>
-      <div className="gauge" style={{ background: `conic-gradient(#3971f4 ${readiness}%, #dfe8fc 0)` }}>
+      <div className="gauge">
+        <svg className="gauge-ring" viewBox="0 0 122 122" aria-hidden="true">
+          <circle cx="61" cy="61" r="55" />
+          <circle className="gauge-progress" cx="61" cy="61" r="55" pathLength="100"
+            strokeDasharray={`${readiness} 100`} transform="rotate(-90 61 61)" />
+        </svg>
         <div><strong>{readiness}%</strong><span>Readiness</span></div>
       </div>
     </Card>

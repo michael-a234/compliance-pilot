@@ -58,7 +58,10 @@ p { margin: 0; }
 .readiness h2 { font-size: 25px; margin-top: 10px; }
 .readiness p { color: var(--muted); margin: 4px 0 12px; }
 .delta { display: inline-flex; align-items: center; gap: 6px; color: #146445; background: #e6f6ee; border-radius: 6px; font-size: 12px; font-weight: 650; padding: 4px 7px; }
-.gauge { flex: none; margin-right: clamp(0px, 2vw, 26px); display: grid; place-items: center; width: 122px; aspect-ratio: 1; border-radius: 50%; }
+.gauge { position: relative; flex: none; margin-right: clamp(0px, 2vw, 26px); display: grid; place-items: center; width: 122px; aspect-ratio: 1; border-radius: 50%; }
+.gauge-ring { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #dfe8fc; stroke-width: 12; }
+.gauge-progress { stroke: #3971f4; }
+.policy-body { white-space: pre-wrap; }
 .gauge div { width: 101px; aspect-ratio: 1; border-radius: 50%; display: flex; justify-content: center; align-items: center; flex-direction: column; background: #f7faff; }
 .gauge strong { font-size: 29px; letter-spacing: -.06em; line-height: 1.12; }
 .gauge span { font-size: 11px; color: var(--muted); margin-top: 2px; }

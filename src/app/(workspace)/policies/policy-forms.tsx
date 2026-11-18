@@ -75,7 +75,7 @@ export function PolicyEditor({ policy, owner, company }: { policy: Policy; owner
         }}>Discard changes</button>
       </div>
       {state.message && <p role={state.ok ? "status" : "alert"}>{state.message}</p>}
-    </form> : <p style={{ whiteSpace: "pre-wrap" }}>{policy.body}</p>}
+    </form> : <p className="policy-body">{policy.body}</p>}
     <button type="button" className="button" disabled={pending || body !== policy.body} onClick={() => exportPolicy(policy, company)}>Download policy (HTML)</button>
     <p className="last-updated">Open the downloaded document in your browser to print or save as PDF.</p>
     {body !== policy.body && <p>Save your edits before downloading the policy.</p>}
