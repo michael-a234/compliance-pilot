@@ -35,7 +35,13 @@ export async function stripeRequest<T>(
     cache: "no-store",
     redirect: "error",
   });
-  if (!response.ok) throw new Error(`Stripe request failed (${response.status}).`);
+  if (!response.ok) {
+    const result = await response.json().catch(() => null) as { error?: { code?: string; param?: string } } | null;
+    const safeToken = (value: unknown) => typeof value === "string" && /^[a-zA-Z0-9_.\[\]]{1,80}$/.test(value) ? value : undefined;
+    console.error(JSON.stringify({ event: "stripe_request_failed", status: response.status,
+      code: safeToken(result?.error?.code), parameter: safeToken(result?.error?.param) }));
+    throw new Error(`Stripe request failed (${response.status}).`);
+  }
   return response.json() as Promise<T>;
 }
 

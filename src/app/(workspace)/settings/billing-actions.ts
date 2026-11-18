@@ -28,6 +28,7 @@ export async function openCheckout() {
   if (!billing) return "Test billing is unavailable, or you do not own this workspace.";
   const { organization, config, store } = billing;
   let url: string;
+  let stage = "subscription_record";
   try {
     const initial = await store.from("subscriptions").upsert({ organization_id: organization.id }, {
       onConflict: "organization_id", ignoreDuplicates: true,
@@ -38,6 +39,7 @@ export async function openCheckout() {
     if (row.error) throw new Error("Could not load billing.");
     let customer = row.data.stripe_customer_id as string | null;
     if (!customer) {
+      stage = "customer_create";
       const created = await stripeRequest<{ id: string }>(config, "customers", {
         "metadata[organization_id]": organization.id,
       }, `avero-test-customer-${organization.id}`);
@@ -47,7 +49,9 @@ export async function openCheckout() {
       if (!saved.data) return "Billing setup is already in progress. Try again in a moment.";
       customer = created.id;
     }
+    stage = "subscription_read";
     if ((await currentStripeSubscription(config, customer)).open) return "This workspace already has a subscription. Use Manage billing.";
+    stage = "checkout_list";
     const openQuery = new URLSearchParams({ customer, status: "open", limit: "2" });
     const sessions = await stripeRequest<{ data: { url: string; mode: string }[]; has_more: boolean }>(config, `checkout/sessions?${openQuery}`);
     if (sessions.has_more || sessions.data.length > 1 || (sessions.data[0] && sessions.data[0].mode !== "subscription")) {
@@ -56,6 +60,7 @@ export async function openCheckout() {
     if (sessions.data[0]?.mode === "subscription") {
       url = stripeRedirectUrl(sessions.data[0].url, "checkout.stripe.com");
     } else {
+      stage = "checkout_reserve";
       const started = row.data.checkout_started_at as string | null;
       const now = Math.floor(Date.now() / 1000);
       let expires = started ? Math.floor(Date.parse(started) / 1000) + checkoutLifetime : 0;
@@ -70,6 +75,7 @@ export async function openCheckout() {
       }
       if (expires - now < 1860) return "A previous Checkout attempt is still reserved. Try again after it expires.";
       if ((await currentStripeSubscription(config, customer)).open) return "This workspace already has a subscription. Use Manage billing.";
+      stage = "checkout_create";
       const session = await stripeRequest<{ url: string }>(config, "checkout/sessions", {
         mode: "subscription", customer, "payment_method_types[0]": "card", expires_at: String(expires),
         "line_items[0][price]": config.price, "line_items[0][quantity]": "1",
@@ -80,7 +86,8 @@ export async function openCheckout() {
       url = stripeRedirectUrl(session.url, "checkout.stripe.com");
     }
   } catch {
-    return "Could not open Stripe Checkout. Try again or check the sandbox configuration.";
+    console.error(JSON.stringify({ event: "checkout_failed", stage }));
+    return `Could not open Stripe Checkout (${stage}). Check the sandbox configuration and try again.`;
   }
   redirect(url);
 }
