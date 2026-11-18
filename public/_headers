@@ -1,0 +1,4 @@
+# Cloudflare serves these assets directly, outside the Next.js response pipeline.
+/_next/static/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
