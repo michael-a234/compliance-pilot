@@ -33,8 +33,9 @@ export async function stripeRequest<T>(
     body: form && new URLSearchParams(form),
     signal: AbortSignal.timeout(12000),
     cache: "no-store",
-    redirect: "error",
+    redirect: "manual",
   });
+  if (response.status >= 300 && response.status < 400) throw new Error("Stripe returned an unexpected redirect.");
   if (!response.ok) {
     const result = await response.json().catch(() => null) as { error?: { code?: string; param?: string } } | null;
     const safeToken = (value: unknown) => typeof value === "string" && /^[a-zA-Z0-9_.\[\]]{1,80}$/.test(value) ? value : undefined;

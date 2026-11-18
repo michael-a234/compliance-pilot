@@ -43,6 +43,7 @@ export async function openCheckout() {
       const created = await stripeRequest<{ id: string }>(config, "customers", {
         "metadata[organization_id]": organization.id,
       }, `avero-test-customer-${organization.id}`);
+      stage = "customer_save";
       const saved = await store.from("subscriptions").update({ stripe_customer_id: created.id })
         .eq("organization_id", organization.id).is("stripe_customer_id", null).select("stripe_customer_id").maybeSingle();
       if (saved.error) throw new Error("Could not save billing customer.");
