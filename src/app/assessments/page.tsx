@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { requireWorkspace } from "@/lib/workspace";
 import { WorkspaceShell } from "@/components/workspace-shell";
@@ -30,12 +29,11 @@ function PublicAccessObservation({ observation }: { observation: ProtectionObser
 
 export default async function AssessmentsPage({ searchParams }: PageProps<"/assessments">) {
   const params = await searchParams;
-  if (params.demo === "1") redirect("/demo/assessments");
 
   const { client, user, memberships, organization: defaultOrganization } = await requireWorkspace();
   const selectedId = typeof params.organization === "string" ? params.organization : defaultOrganization.id;
   const membership = memberships.find(({ organization }) => organization?.id === selectedId);
-  if (!membership?.organization) return <WorkspaceShell customer organizationName="Assessment workspace">
+  if (!membership?.organization) return <WorkspaceShell organizationName="Assessment workspace">
     <Card className="empty"><h1>Workspace unavailable</h1><p>Choose an organization your account can access.</p>
       <Link className="button" href="/assessments">Open your workspace</Link>
     </Card>
@@ -52,7 +50,7 @@ export default async function AssessmentsPage({ searchParams }: PageProps<"/asse
   const canRunS3 = collectionEnabled && available && awsStatus === "connected" && ["owner", "admin"].includes(role);
   const integrationsUrl = `/integrations?organization=${organization.id}`;
 
-  return <WorkspaceShell customer organizationName={organization.name} role={role} email={user.email}>
+  return <WorkspaceShell organizationName={organization.name} role={role} email={user.email}>
     <div className="page-intro"><div><h1>Assessments</h1><p>Automated security checks and SOC 2 evidence coverage for {organization.name}.</p></div></div>
     <AssessmentNavigation current="aws" organization={organization.id} />
     {memberships.length > 1 && <nav className="organization-links" aria-label="Choose organization">

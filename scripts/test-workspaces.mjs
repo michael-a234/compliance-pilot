@@ -99,7 +99,7 @@ function httpSession() {
       const separator = pair.indexOf("=");
       cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
     }
-    return { status: response.status, location: response.headers.get("location"), html: await response.text() };
+    return { status: response.status, location: response.headers.get("location"), headers: response.headers, html: await response.text() };
   };
 }
 async function login(user) {
@@ -131,6 +131,11 @@ try {
   const request = await login(owner);
   const viewerRequest = await login(viewer);
   const outsiderRequest = await login(outside);
+  const dashboard = await request("/dashboard");
+  check(dashboard.status === 200 && dashboard.html.includes("Assessment integration test workflow") &&
+    dashboard.html.includes('href="/reports"'), "Dashboard loads the active company and links to Reports");
+  const settings = await request("/settings");
+  check(settings.status === 200 && settings.html.includes("Settings &amp; Billing"), "Workspace owner can open billing settings");
   let page = await request("/policies");
   const generate = formFrom(page.html, html => html.includes('name="template"'));
   generate.delete("template");
@@ -195,7 +200,9 @@ try {
   await request("/vendors",documentForm);
   const route="/vendors/evidence?item="+document.id;
   const headers={"Content-Type":"text/plain","X-Evidence-Name":"fixture.txt"};
-  check((await request(route,"Fixture evidence contents.",headers)).status===200,"Private evidence upload succeeds");
+  const upload = await request(route, "Fixture evidence contents.", headers);
+  check(upload.status === 200, upload.status === 200 ? "Private evidence upload succeeds" :
+    `Private evidence upload returned ${upload.status}. ${upload.html.slice(0, 240)}`);
   page=await request("/vendors?vendor="+vendor.id);
   check(page.html.includes("Expired"),"Expired evidence is identified in vendor detail");
   const download=await viewerRequest(route);
@@ -204,6 +211,17 @@ try {
   check((await outsiderRequest(route)).status===404,"Foreign organization cannot download evidence");
   check((await request(route,"Replaced fixture evidence.",headers)).status===200,"Evidence replacement succeeds");
   check((await owner.client.storage.from("compliance-evidence").list(fixturePrefix)).data.length===1,"Evidence replacement removes old object");
+  const reports = await request("/reports");
+  check(reports.status === 200 && reports.html.includes('href="/reports/download"'), "Report download is visible in the workspace");
+  const report = await request("/reports/download");
+  check(report.status === 200 && report.headers.get("content-disposition")?.includes("attachment") &&
+    report.headers.get("cache-control")?.includes("no-store"), "Report downloads as a private HTML attachment");
+  check(report.html.includes("Workflow fixture checklist") && report.html.includes("Workflow fixture vendor") &&
+    policies.some(({ title }) => report.html.includes(title)), "Report contains saved risk, vendor, and policy records");
+  const viewReport = await viewerRequest("/reports/download");
+  const foreignReport = await outsiderRequest("/reports/download");
+  check(viewReport.status === 200 && viewReport.html.includes("Workflow fixture vendor") &&
+    foreignReport.status === 200 && !foreignReport.html.includes("Workflow fixture vendor"), "Report respects organization boundaries");
   console.log("Completed " + checks + " workspace workflow checks.");
 } finally {
   let failed=false;

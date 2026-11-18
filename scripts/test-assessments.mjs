@@ -7,7 +7,7 @@ import nextEnv from "@next/env";
 
 nextEnv.loadEnvConfig(process.cwd(), true, { info() {}, error() {} });
 const base = process.env.ASSESSMENT_TEST_BASE_URL ?? "http://127.0.0.1:3187";
-assert.match(base, /^http:\/\/(127\.0\.0\.1|localhost):\d+$/);
+assert.ok(base === "https://compliancepilot.averosafety.com" || /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(base));
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_PUBLISHABLE_KEY;
 assert.ok(url && key, "Configure Supabase before running integration tests.");
@@ -196,12 +196,10 @@ try {
     const response = await anonymous(path);
     check(response.status === 307 && new URL(response.location, base).pathname === "/sign-in", "Guests are redirected from " + path + ".");
   }
-  check((await anonymous("/demo/assessments")).html.includes("read-only demo assessment"), "Signed-out assessment demo still works.");
-  const demo = await requestA("/demo/assessments");
-  check(demo.html.includes("Demo workspace") && !demo.html.includes("Historical self-reported evidence marker"), "Explicit demo mode stays separate from customer records.");
+  check((await anonymous("/demo/assessments")).status === 404, "The retired assessment demo returns 404.");
   const landing = await anonymous("/");
-  check(landing.html.includes("Made Simple.") && !landing.html.includes("Northstar Labs"), "The public landing page is the home route.");
-  check((await anonymous("/demo")).html.includes("Northstar Labs"), "The original dashboard is available in the dedicated demo.");
+  check(landing.status === 200 && landing.html.includes("Organize your SOC 2 readiness.") && !landing.html.includes('href="/demo'), "The public landing page links to the live application.");
+  check((await anonymous("/demo")).status === 404, "The retired demo dashboard returns 404.");
   expectData(await admin.from("organization_members").insert({
     organization_id: orgB.id, user_id: memberA.id, role: "member",
   }).select("organization_id"), "Add an isolated multi-organization membership");

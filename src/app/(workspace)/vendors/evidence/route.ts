@@ -21,7 +21,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
-  if (origin !== new URL(request.url).origin) return error("Invalid upload origin.", 403);
+  const appUrl = process.env.APP_URL ?? request.url;
+  if (!URL.canParse(appUrl) || origin !== new URL(appUrl).origin) return error("Invalid upload origin.", 403);
   const { client, organization, role } = await requireWorkspace();
   if (!["owner", "admin", "member"].includes(role)) return error("You have read-only access.", 403);
   const id = new URL(request.url).searchParams.get("item") ?? "";

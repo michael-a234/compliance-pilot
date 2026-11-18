@@ -1,6 +1,6 @@
 # Authentication and company onboarding
 
-Compliance Pilot by Avero opens on a public landing page. **Get Started** opens registration, **Sign In** opens the existing email/password sign-in, and **View Demo** opens the separate Northstar Labs sample workspace.
+Compliance Pilot by Avero opens on a public landing page. **Create workspace** opens registration and **Sign In** opens email/password sign-in.
 
 ## User flow
 
@@ -17,9 +17,9 @@ The additive migration adds an optional `website` column to `organizations` and 
 
 The function reads the user's ID from Supabase Auth and creates the company and its owner membership together in one transaction. If either insert fails, both roll back. It locks concurrent onboarding requests for the same user and returns an existing membership on retries. It generates a new organization ID and accepts only a company name and website.
 
-Customer pages require a verified session and a membership. Reads are scoped to the selected organization with the existing RLS policies. The dashboard, company profile, inventories, reports, and settings use customer routes. Assessments and Integrations retain their existing authorization checks. Public demo pages use read-only fixtures.
+Customer pages require a verified session and a membership. Reads are scoped to the selected organization with the existing RLS policies. The dashboard, company profile, inventories, reports, and settings use customer routes. Assessments and Integrations retain their existing authorization checks.
 
-Public routes include `/`, `/sign-up`, `/sign-in`, `/reset-password`, the email callback routes, and `/demo` with its sections. A password change requires an authenticated session. All customer pages redirect signed-out users to sign in. The previous demo assessment URL redirects to `/demo/assessments`.
+Public routes include `/`, `/sign-up`, `/sign-in`, `/reset-password`, and the email callback routes. A password change requires an authenticated session. Workspace pages redirect signed-out users to sign in.
 
 ## Supabase settings
 
@@ -58,6 +58,6 @@ In a second terminal, run `node scripts/test-assessments.mjs`. It creates isolat
 - `src/app/page.tsx` and `src/app/globals.css` add the public landing page and styling.
 - `src/app/sign-up`, `src/app/sign-in`, `src/app/reset-password`, `src/app/auth`, `src/components/auth-card.tsx`, and `src/lib/supabase/auth-url.ts` provide registration, sign-in, confirmation, and recovery.
 - `src/app/onboarding/page.tsx`, `src/lib/workspace.ts`, and `supabase/migrations/20261110000400_company_onboarding.sql` handle company creation and membership.
-- `src/app/(workspace)`, `src/app/demo`, `src/components/sidebar.tsx`, and `src/components/workspace-shell.tsx` separate customer and demo views.
+- `src/app/(workspace)`, `src/components/sidebar.tsx`, and `src/components/workspace-shell.tsx` provide the authenticated workspace and its navigation.
 - `src/proxy.ts`, `src/app/assessments/page.tsx`, and `src/app/integrations/page.tsx` protect customer entry points.
 - `scripts/test-onboarding.mjs` and `scripts/test-assessments.mjs` cover the migration and user flows. `.env.example`, the README, and the guides document setup.

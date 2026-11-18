@@ -62,7 +62,7 @@ export default async function IntegrationsPage({ searchParams }: PageProps<"/int
   }
   const status = connection?.status === "connected" ? "Connected" : connection?.status === "failed" ? "Connection failed" : "Not connected";
 
-  return <WorkspaceShell customer organizationName={organization?.name ?? currentOrganization.name} email={user.email}>
+  return <WorkspaceShell organizationName={organization?.name ?? currentOrganization.name} email={user.email}>
     <div className="page-intro"><div><h1>Integrations</h1><p>Connect an AWS account to your organization.</p></div></div>
     {organizations.length > 1 && <nav className="organization-links" aria-label="Choose organization">
       {organizations.map(({ id, name }) => <Link key={id} className="button" href={`/integrations?organization=${id}`}

@@ -23,15 +23,13 @@ export default function HomePage() {
         <div>
           <h1>Organize your SOC 2 readiness.</h1>
           <p>Review AWS findings, assign risk mitigations, and prepare policies and vendor evidence in one workspace.</p>
-          <div className="landing-actions"><Link className="button primary" href="/sign-up">Create a workspace <ArrowRight size={16} /></Link>
-            <Link className="button" href="/demo">Explore demo</Link></div>
+          <div className="landing-actions"><Link className="button primary" href="/sign-up">Create a workspace <ArrowRight size={16} /></Link></div>
         </div>
         <div className="landing-preview">
           <div className="landing-preview-header"><span className="icon-tile blue"><ClipboardCheck size={19} /></span><div>
             <strong>SOC 2 Security assessment</strong><p>Starter control catalog</p>
           </div></div>
           {["Code of conduct", "Risk identification", "Privileged authentication", "Security monitoring"].map((label) => <div className="landing-preview-row" key={label}><Check size={16} aria-hidden />{label}</div>)}
-          <Link className="landing-preview-link" href="/demo/assessments">Explore the assessment demo <ArrowRight size={15} /></Link>
         </div>
       </div></section>
       <section id="features" className="landing-inner landing-section">

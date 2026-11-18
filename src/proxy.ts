@@ -36,9 +36,6 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  if (pathname === "/assessments" && request.nextUrl.searchParams.get("demo") === "1") {
-    return redirectWithSecurityHeaders(new URL("/demo/assessments", request.url));
-  }
   const session = await supabase?.auth.getClaims();
   const publicAuthRoute = ["/sign-in", "/sign-up", "/reset-password"].includes(pathname) || pathname.startsWith("/auth/");
   if (!session?.data?.claims && !publicAuthRoute) {

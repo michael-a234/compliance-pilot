@@ -2,7 +2,7 @@
 
 Compliance Pilot by Avero is an Avero Safety application that helps small and medium-sized businesses assess readiness against selected SOC 2 Security Common Criteria. Readiness scores are planning indicators and carry no certification or audit opinion.
 
-## Run the demo
+## Run the application
 
 Use Node.js 22.13 or later and npm.
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) for the public landing page. Select **View Demo** to open the Northstar Labs workspace. The demo uses fictional, read-only fixtures in `src/lib/demo.ts`. The dashboard score is implemented controls divided by assessed controls in the current snapshot. Historical scores and evidence metadata are illustrative. The demo requires no environment variables and writes no records to Supabase.
+Open [http://localhost:3000](http://localhost:3000) for the public landing page. Connect Supabase to create an account and sign in to a company workspace.
 
 ```sh
 npm run lint
@@ -47,7 +47,7 @@ The migrations initialize all 13 application tables and the eight-control catalo
 
 ## Current MVP foundation
 
-The public landing page links to the read-only demo and to registration. Signed-in organization members see their own dashboard and inventory records. Assessments supports real organization-scoped control reviews, with a separate read-only demo. Supabase email/password sign-in and sign-out are implemented. The database contains the foundation for customer records, including eight starter Security controls and organization-level access policies.
+The public landing page links to registration and sign-in. Organization members use their own dashboard, assessments, policy drafts, vendor tracker, and reports. The database includes eight starter Security controls and organization-level access policies.
 
 The MVP will focus on actual SOC 2 assessments and evidence, automated read-only AWS evidence collection, editable policy drafts from six templates, and simple risk and vendor tracking. The authenticated assessment workspace loads the eight existing controls for a member organization and displays automated check coverage and completed scan results. Later steps will connect real dashboard readiness and remediation, evidence upload and mapping, AWS collection, policy editing and export, and risk/vendor forms and filters. Keep all integration credentials in server-side environment variables.
 AWS account connection setup and verification are documented in the [AWS integration guide](docs/aws-integration.md).
