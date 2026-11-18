@@ -1,5 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { securityHeaders } from "@/lib/security-headers";
 import { createSupabaseClientWithCookies } from "@/lib/supabase/server";
+
+function redirectWithSecurityHeaders(url: URL) {
+  const response = NextResponse.redirect(url);
+  for (const { key, value } of securityHeaders) {
+    response.headers.set(key, value);
+  }
+  return response;
+}
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -21,12 +30,12 @@ export async function proxy(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
   if (pathname === "/assessments" && request.nextUrl.searchParams.get("demo") === "1") {
-    return NextResponse.redirect(new URL("/demo/assessments", request.url));
+    return redirectWithSecurityHeaders(new URL("/demo/assessments", request.url));
   }
   const session = await supabase?.auth.getClaims();
   const publicAuthRoute = ["/sign-in", "/sign-up", "/reset-password"].includes(pathname) || pathname.startsWith("/auth/");
   if (!session?.data?.claims && !publicAuthRoute) {
-    const redirectResponse = NextResponse.redirect(new URL("/sign-in", request.url));
+    const redirectResponse = redirectWithSecurityHeaders(new URL("/sign-in", request.url));
     for (const cookie of response.cookies.getAll()) redirectResponse.cookies.set(cookie);
     response = redirectResponse;
   }
