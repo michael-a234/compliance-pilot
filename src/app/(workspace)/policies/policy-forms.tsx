@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { fieldLabel, policyTemplates, sharedPolicyFields, templateFields } from "@/lib/policies/templates";
 import { generatePolicies, updatePolicy } from "./actions";
+import { exportFilename, policyDocument } from "@/lib/exports/documents";
 
 export type Policy = { id: string; title: string; body: string; version: number; status: string; updated_at: string };
 const initial = { ok: false, message: "" };
@@ -46,21 +47,17 @@ export function PolicyGenerator() {
   </Card>;
 }
 
-function exportPolicy(policy: Policy) {
-  const escape = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>${escape(policy.title)}</title>
-    <style>body{font:16px/1.55 system-ui;color:#111c30;max-width:760px;margin:48px auto;padding:0 24px}header{background:#111c30;color:white;border-bottom:5px solid #3664e8;padding:24px}article{white-space:pre-wrap}@media print{body{margin:0}}</style>
-    <header>Compliance Pilot by Avero<h1>${escape(policy.title)}</h1><p>Version ${policy.version} · ${escape(policy.status)}</p></header>
-    <article>${escape(policy.body)}</article></html>`;
-  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+function exportPolicy(policy: Policy, company: string) {
+  const html = policyDocument(policy, company);
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${policy.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-v${policy.version}.html`;
+  link.download = exportFilename([company, policy.title, `v${policy.version}`, policy.status], "html");
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function PolicyEditor({ policy, owner }: { policy: Policy; owner: boolean }) {
+export function PolicyEditor({ policy, owner, company }: { policy: Policy; owner: boolean; company: string }) {
   const [state, action, pending] = useActionState(updatePolicy, initial);
   const [body, setBody] = useState(policy.body);
   return <details className="workspace-detail">
@@ -79,6 +76,8 @@ export function PolicyEditor({ policy, owner }: { policy: Policy; owner: boolean
       </div>
       {state.message && <p role={state.ok ? "status" : "alert"}>{state.message}</p>}
     </form> : <p style={{ whiteSpace: "pre-wrap" }}>{policy.body}</p>}
-    <button type="button" className="button" onClick={() => exportPolicy(policy)}>Download saved policy</button>
+    <button type="button" className="button" disabled={pending || body !== policy.body} onClick={() => exportPolicy(policy, company)}>Download policy (HTML)</button>
+    <p className="last-updated">Open the downloaded document in your browser to print or save as PDF.</p>
+    {body !== policy.body && <p>Save your edits before downloading the policy.</p>}
   </details>;
 }

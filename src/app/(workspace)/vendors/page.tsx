@@ -5,6 +5,8 @@ import { requireWorkspace } from "@/lib/workspace";
 import { vendorItemStatus, vendorReviewWindow, vendorUuid, type VendorItem } from "@/lib/vendors/checklist";
 import { EvidenceUpload, ItemForm, VendorForm } from "./forms";
 import { DownloadCsv } from "@/components/download-csv";
+import { vendorCsvRows } from "@/lib/exports/checklists";
+import { exportFilename } from "@/lib/exports/documents";
 
 export const metadata = { title: "Vendor Tracker" };
 
@@ -29,9 +31,10 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
     {selected && <Card><CardHeader><div><h2>{selected.name}</h2>{selected.service && <p>{selected.service}</p>}</div></CardHeader>
       <div className="card-body stack"><div className="organization-links">
         <Link className="text-button" href="/vendors">Back to vendors</Link>
-        <DownloadCsv filename="vendor-checklist.csv" rows={[["Item", "Status", "Required", "Due date", "Expiry or review", "Evidence filename", "Notes"],
-          ...checklist.data.map((item) => [item.label, status(item), item.required ? "Yes" : "No", item.due_on, item.expires_on, item.file_name, item.details])]} />
+        <DownloadCsv filename={exportFilename([organization.name, selected.name, "vendor-checklist", today], "csv")}
+          rows={vendorCsvRows(organization.name, selected, checklist.data, today, soon)} />
       </div>
+      <p className="last-updated">The CSV includes saved checklist information and evidence filenames. Save changes before downloading.</p>
       <div className="organization-links" aria-label="Vendor document status">
         {["Missing", "Due soon", "Expired"].map((label) => <Badge key={label} className={label === "Due soon" ? "status-partial" : "status-missing"}>{label} · {checklist.data.filter((item) =>
           item.kind === "document" && status(item).toLowerCase().includes(label.toLowerCase())).length}</Badge>)}

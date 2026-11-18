@@ -4,7 +4,8 @@ import { requireWorkspace } from "@/lib/workspace";
 import { RunForm, StartRun, TemplateForm, type Run, type Template } from "./forms";
 import { AssessmentNavigation } from "@/components/assessment-navigation";
 import { DownloadCsv } from "@/components/download-csv";
-import { riskScore } from "@/lib/risks/checklist";
+import { riskCsvRows } from "@/lib/exports/checklists";
+import { exportFilename } from "@/lib/exports/documents";
 
 export const metadata = { title: "Risk Assessments" };
 
@@ -32,10 +33,9 @@ export default async function RiskAssessmentsPage({ searchParams }: PageProps<"/
     <AssessmentNavigation current="risk" />
     {run?.data && <Card><CardHeader><h2>{run.data.title}</h2></CardHeader>
       <div className="card-body stack"><div className="organization-links"><Link className="text-button" href="/risk-assessments">Back to risk assessments</Link>
-        <DownloadCsv filename="risk-assessment.csv" rows={[["Question", "Result", "Likelihood", "Impact", "Score", "Mitigation", "Owner", "Due date", "Mitigation status"], ...run.data.items.map(({ question, review, noRisk }) => [
-          question, noRisk ? "No risk identified" : review ? "Risk identified" : "Unreviewed", review?.likelihood ?? null, review?.impact ?? null,
-          review ? riskScore(review.likelihood, review.impact)?.score ?? null : null, review?.mitigation ?? null, review?.owner ?? null, review?.dueDate ?? null, review?.status ?? null,
-        ])]} /></div>
+        <DownloadCsv filename={exportFilename([organization.name, run.data.title, run.data.id.slice(0, 8)], "csv")}
+          rows={riskCsvRows(organization.name, run.data)} /></div>
+        <p className="last-updated">The export includes saved scores and mitigation details. Save changes before downloading.</p>
         <RunForm key={run.data.id} run={run.data} editable={editable} /></div></Card>}
     <Card><CardHeader><h2>Checklist templates</h2></CardHeader>
       {templates.data.length ? <ul className="record-list">{templates.data.map((template) => <li key={template.id}>

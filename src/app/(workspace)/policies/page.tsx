@@ -16,7 +16,7 @@ export default async function PoliciesPage() {
     <Card><CardHeader><h2>Saved policies</h2></CardHeader>
       <div className="card-body stack">
       {!data.length && <p>No policies yet.</p>}
-      {data.map((policy) => <PolicyEditor key={`${policy.id}:${policy.updated_at}`} policy={policy} owner={owner} />)}
+      {data.map((policy) => <PolicyEditor key={`${policy.id}:${policy.updated_at}`} policy={policy} owner={owner} company={organization.name} />)}
       </div>
     </Card>
   </div>;
